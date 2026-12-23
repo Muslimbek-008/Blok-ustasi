@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none';" />
+  <title>Blok Ustasi — Himoyalangan Versiya</title>
+  <style>
+    :root {
+      --bg-1: #090d1a;
+      --bg-2: #11182e;
+      --panel: rgba(20, 29, 54, 0.92);
+      --border: rgba(120, 160, 255, 0.22);
+      --cell-empty: #16203d;
+      --cell-border: rgba(255, 255, 255, 0.05);
+      --text: #eef4ff;
+      --muted: #8ea2cc;
+      --accent: #00f5d4;
+      --accent-2: #3a86ff;
+      --danger: #ff4d6d;
+      --warn: #ffbe0b;
+      --ok: #06d6a0;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #18254a 0%, var(--bg-1) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Yuqori sarlavha va tugmalar */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: var(--accent);
+    }
+
+    .brand-sub {
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: #1a2648;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn:hover {
+      background: #233360;
+      border-color: rgba(0, 245, 212, 0.45);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-accent {
+      background: linear-gradient(135deg, #00c2a8, #3a86ff);
+      border-color: transparent;
+      color: #06101f;
+      font-weight: 800;
+    }
+
+    .btn-accent:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-danger {
+      background: rgba(255, 77, 109, 0.18);
+      border-color: rgba(255, 77, 109, 0.5);
+      color: #ff99ab;
+    }
+
+    /* Ballar paneli */
+    .scores {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-val {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-top: 2px;
+      color: var(--text);
+    }
+
+    .stat-val.accent {
+      color: var(--accent);
+    }
+
+    .stat-val.warn {
+      color: var(--warn);
+    }
+
+    /* Musiqa satri */
+    .music-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+    }
+
+    .music-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .music-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .music-dot.playing {
+      background: var(--ok);
+      box-shadow: 0 0 10px var(--ok);
+    }
+
+    .music-name {
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--text);
+    }
+
+    .music-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #1a2648;
+      color: var(--text);
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .icon-btn:hover {
+      background: #243564;
+    }
+
+    /* O'yin taxtasi */
+    .board-wrap {
+      position: relative;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 5px;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      touch-action: none;
+    }
+
+    .cell {
+      background: var(--cell-empty);
+      border: 1px solid var(--cell-border);
+      border-radius: 7px;
+      position: relative;
+      transition: transform 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .cell.filled {
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.25), 0 0 10px rgba(0, 0, 0, 0.3);
+    }
+
+    .cell.preview-valid {
+      outline: 2px solid rgba(255, 255, 255, 0.7);
+      opacity: 0.72;
+      transform: scale(0.96);
+    }
+
+    .cell.preview-clear {
+      box-shadow: 0 0 14px var(--accent), inset 0 0 10px rgba(255, 255, 255, 0.65);
+      filter: brightness(1.3);
+    }
+
+    .cell.clearing {
+      animation: popClear 0.28s ease forwards;
+    }
+
+    @keyframes popClear {
+      0% { transform: scale(1); filter: brightness(1.5); }
+      50% { transform: scale(1.14); opacity: 0.9; }
+      100% { transform: scale(0.2); opacity: 0; }
+    }
+
+    /* Suzuvchi combo xabari */
+    .toast-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .combo-toast {
+      font-size: 1.4rem;
+      font-weight: 900;
+      color: var(--accent);
+      text-shadow: 0 4px 18px rgba(0, 245, 212, 0.65);
+      animation: floatUp 0.9s ease forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translateY(16px) scale(0.8); }
+      25% { opacity: 1; transform: translateY(0) scale(1.08); }
+      100% { opacity: 0; transform: translateY(-48px) scale(0.95); }
+    }
+
+    /* Pastki bloklar lagani */
+    .tray {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px;
+      min-height: 112px;
+      touch-action: none;
+    }
+
+    .slot {
+      background: rgba(10, 16, 33, 0.65);
+      border: 1px dashed rgba(120, 160, 255, 0.2);
+      border-radius: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 92px;
+      cursor: grab;
+      transition: background 0.15s ease, transform 0.15s ease;
+      touch-action: none;
+    }
+
+    .slot:hover:not(.empty) {
+      background: rgba(25, 40, 78, 0.7);
+      border-color: rgba(0, 245, 212, 0.45);
+    }
+
+    .slot.empty {
+      cursor: default;
+      opacity: 0.35;
+    }
+
+    .slot.dragging {
+      opacity: 0.2;
+    }
+
+    .piece-grid {
+      display: grid;
+      gap: 3px;
+      pointer-events: none;
+    }
+
+    .piece-cell {
+      border-radius: 4px;
+    }
+
+    .piece-cell.solid {
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.28);
+    }
+
+    /* Sudralayotgan blok */
+    .drag-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 999;
+      display: none;
+      filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.55));
+    }
+
+    /* Xavfsizlik holati pastki satri */
+    .sec-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      padding: 2px 6px;
+    }
+
+    .sec-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+      color: var(--ok);
+    }
+
+    .sec-badge.alert {
+      color: var(--danger);
+    }
+
+    /* Modallar */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 18, 0.78);
+      backdrop-filter: blur(5px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #121b36;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .modal-box {
+      background: rgba(8, 13, 27, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      color: var(--text);
+      word-break: break-all;
+      font-size: 0.74rem;
+    }
+
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .track-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #192547;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+    }
+
+    .track-item.active {
+      border-color: var(--accent);
+      background: #1f305c;
+    }
+
+    .track-title {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
+    .vol-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .vol-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+
+    .status-msg {
+      font-size: 0.78rem;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(0, 245, 212, 0.1);
+      border: 1px solid rgba(0, 245, 212, 0.3);
+      color: var(--text);
+      display: none;
+    }
+
+    .status-msg.show {
+      display: block;
+    }
+
+    .status-msg.error {
+      background: rgba(255, 77, 109, 0.15);
+      border-color: rgba(255, 77, 109, 0.5);
+      color: #ffb3c1;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+
+    .ad-timer {
+      font-size: 2.4rem;
+      font-weight: 900;
+      text-align: center;
+      color: var(--warn);
+      margin: 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Yuqori panel -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-title">BLOK USTASI</div>
+        <div class="brand-sub">Himoyalangan Anti-Cheat Versiya</div>
+      </div>
+      <div class="top-actions">
+        <button class="btn" id="btnSfx" type="button" title="Ovoz effektlari">🔊 Ovoz</button>
+        <button class="btn" id="btnSecurity" type="button" title="Xavfsizlik inspektori">🛡️ Xavfsizlik</button>
+        <button class="btn" id="btnRestart" type="button" title="Qayta boshlash">↻</button>
+      </div>
+    </header>
+
+    <!-- Ballar -->
+    <section class="scores" aria-label="O'yin statistikasi">
+      <div class="stat-card">
+        <div class="stat-label">Ball</div>
+        <div class="stat-val accent" id="scoreVal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Rekord</div>
+        <div class="stat-val warn" id="bestVal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Kombo</div>
+        <div class="stat-val" id="comboVal">0x</div>
+      </div>
+    </section>
+
+    <!-- Musiqa pleyeri satri -->
+    <section class="music-bar" aria-label="Musiqa pleyeri">
+      <div class="music-info">
+        <span class="music-dot" id="musicDot"></span>
+        <span class="music-name" id="musicTitle">🎵 Neon Chill (Oflayn)</span>
+      </div>
+      <div class="music-controls">
+        <button class="icon-btn" id="btnMusicToggle" type="button" title="Ijro / Pauza">▶</button>
+        <button class="icon-btn" id="btnMusicNext" type="button" title="Keyingi qo'shiq">⏭</button>
+        <button class="btn" id="btnMusicModal" type="button">🎵 Pleylist</button>
+      </div>
+    </section>
+
+    <!-- 8x8 Taxta -->
+    <main class="board-wrap">
+      <div class="board" id="board" role="grid" aria-label="8 ga 8 o'yin taxtasi"></div>
+      <div class="toast-layer" id="toastLayer"></div>
+    </main>
+
+    <!-- 3 ta blok lagani -->
+    <section class="tray" id="tray" aria-label="Tanlash uchun bloklar"></section>
+
+    <!-- Xavfsizlik holati -->
+    <footer class="sec-strip">
+      <span class="sec-badge" id="secBadge">● Himoya faol (SHA-256)</span>
+      <span id="moveCounter">Yurishlar: 0</span>
+    </footer>
+  </div>
+
+  <!-- Sudralayotgan blok ko'rinishi -->
+  <div class="drag-ghost" id="dragGhost"></div>
+
+  <!-- Game Over Modali -->
+  <div class="modal-backdrop" id="modalGameOver">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">O'yin tugadi!</div>
+      </div>
+      <div class="modal-box">
+        <div class="row-between"><span>Sizning ballingiz:</span><strong id="finalScore">0</strong></div>
+        <div class="row-between"><span>Eng yuqori rekord:</span><strong id="finalBest">0</strong></div>
+      </div>
+      <button class="btn btn-accent" id="btnRevive" type="button">🎬 Davom etish (3x3 tozalash)</button>
+      <button class="btn" id="btnPlayAgain" type="button">↻ Yangi o'yin boshlash</button>
+    </div>
+  </div>
+
+  <!-- 3 soniyalik Reklama Simulyatsiyasi -->
+  <div class="modal-backdrop" id="modalAd">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">🎬 Mukofotli reklama (Demo)</div>
+      </div>
+      <div class="modal-box">
+        Taymer monotonik soat (<span class="mono">performance.now()</span>) bilan tekshiriladi. Tizim soatini o'zgartirish orqali uni aldash imkonsiz.
+      </div>
+      <div class="ad-timer" id="adTimer">3</div>
+      <button class="btn btn-accent" id="btnAdClaim" type="button" disabled>Kutilmoqda...</button>
+    </div>
+  </div>
+
+  <!-- Musiqa Pleylist Modali -->
+  <div class="modal-backdrop" id="modalMusic">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">🎵 Xavfsiz Musiqa Pleyeri</div>
+        <button class="btn" id="btnCloseMusic" type="button">✕</button>
+      </div>
+      <div class="vol-row">
+        <span>Ovoz balandligi:</span>
+        <input type="range" id="musicVol" min="0" max="100" value="45" />
+        <span id="musicVolLabel">45%</span>
+      </div>
+      <div class="track-list" id="trackList"></div>
+      <div class="status-msg" id="musicStatus"></div>
+      <input type="file" id="audioFileInput" class="hidden-input" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" multiple />
+      <button class="btn btn-accent" id="btnAddTrack" type="button">+ Qo'shiq qo'shish (MP3, WAV, OGG, M4A)</button>
+      <div class="modal-box">
+        Xavfsizlik: Fayllar serverga yuborilmaydi, faqat brauzer xotirasida ijro etiladi. Maksimal hajm: 25 MB. O'chirilganda xotira avtomatik tozalanadi.
+      </div>
+    </div>
+  </div>
+
+  <!-- Xavfsizlik Inspektori Modali -->
+  <div class="modal-backdrop" id="modalSecurity">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">🛡️ Xavfsizlik Inspektori</div>
+        <button class="btn" id="btnCloseSecurity" type="button">✕</button>
+      </div>
+      <div class="modal-box">
+        <div><strong>Seans Seed (CSPRNG):</strong></div>
+        <div class="mono" id="secSeed">—</div>
+        <div style="margin-top:6px;"><strong>SHA-256 Yurish Zanjiri (Chain Hash):</strong></div>
+        <div class="mono" id="secHash">—</div>
+        <div style="margin-top:6px;"><strong>Rekord Imzosi (localStorage):</strong> <span id="secStorageStatus">Tekshirilmoqda...</span></div>
+        <div style="margin-top:6px;"><strong>Kripto Dvigatel:</strong> <span id="secCryptoEngine">—</span></div>
+      </div>
+      <div class="status-msg" id="secTestResult"></div>
+      <button class="btn btn-accent" id="btnVerifyReplay" type="button">✅ Server Replay Tekshiruvi</button>
+      <button class="btn btn-danger" id="btnCheatTest" type="button">⚠️ Soxta Ball Testi (+5000 Demo)</button>
+      <div class="modal-box">
+        Eslatma: Haqiqiy pul/reyting tizimida seans seed'i va yurishlar jurnali (<span class="mono">moveLog</span>) backend serverga yuborilib, serverda qayta hisoblanishi shart.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================
+         1. O'ZGARMAS KONSTANTALAR (Object.freeze bilan himoyalangan)
+         ========================================================= */
+      const GRID_SIZE = 8;
+      const STORAGE_KEY = 'blok_ustasi_secure_best_v2';
+      const SIGN_SALT = 'BU-SEC-2026-INTEGRITY-SALT-v2';
+      const MAX_AUDIO_BYTES = 25 * 1024 * 1024; // 25 MB
+      const ALLOWED_EXTS = Object.freeze(['.mp3', '.wav', '.ogg', '.m4a']);
+      const ALLOWED_MIMES = Object.freeze([
+        'audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav',
+        'audio/ogg', 'audio/mp4', 'audio/x-m4a', 'audio/aac', ''
+      ]);
+
+      const COLORS = Object.freeze([
+        '#00f5d4', '#ff4d8d', '#ffbe0b', '#9b5de5', '#3a86ff', '#06d6a0'
+      ]);
+
+      const SHAPES = Object.freeze([
+        Object.freeze([[1]]),
+        Object.freeze([[1, 1]]),
+        Object.freeze([[1], [1]]),
+        Object.freeze([[1, 1, 1]]),
+        Object.freeze([[1], [1], [1]]),
+        Object.freeze([[1, 1, 1, 1]]),
+        Object.freeze([[1], [1], [1], [1]]),
+        Object.freeze([[1, 1, 1, 1, 1]]),
+        Object.freeze([[1], [1], [1], [1], [1]]),
+        Object.freeze([[1, 1], [1, 1]]),
+        Object.freeze([[1, 1, 1], [1, 1, 1], [1, 1, 1]]),
+        Object.freeze([[1, 0], [1, 1]]),
+        Object.freeze([[0, 1], [1, 1]]),
+        Object.freeze([[1, 1], [1, 0]]),
+        Object.freeze([[1, 1], [0, 1]]),
+        Object.freeze([[1, 1, 1], [0, 1, 0]]),
+        Object.freeze([[1, 0], [1, 0], [1, 1]]),
+        Object.freeze([[1, 1, 0], [0, 1, 1]])
+      ]);
+
+      /* =========================================================
+         2. KRIPTOGRAFIYA: SHA-256 (WebCrypto + Sof JS zaxira)
+         ========================================================= */
+      const HAS_SUBTLE = Boolean(window.crypto && window.crypto.subtle);
+
+      const SHA256_K = Object.freeze([
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+      ]);
+
+      function sha256Fallback(message) {
+        const bytes = new TextEncoder().encode(message);
+        const bitLen = bytes.length * 8;
+        const withOne = bytes.length + 1;
+        const padLen = ((withOne + 8) % 64 === 0) ? 0 : (64 - ((withOne + 8) % 64));
+        const totalLen = withOne + padLen + 8;
+        const data = new Uint8Array(totalLen);
+        data.set(bytes);
+        data[bytes.length] = 0x80;
+
+        const view = new DataView(data.buffer);
+        view.setUint32(totalLen - 8, Math.floor(bitLen / 0x100000000), false);
+        view.setUint32(totalLen - 4, bitLen >>> 0, false);
+
+        let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+        let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+        const w = new Uint32Array(64);
+
+        for (let offset = 0; offset < totalLen; offset += 64) {
+          for (let i = 0; i < 16; i++) {
+            w[i] = view.getUint32(offset + i * 4, false);
+          }
+          for (let i = 16; i < 64; i++) {
+            const s0 = ((w[i - 15] >>> 7) | (w[i - 15] << 25)) ^ ((w[i - 15] >>> 18) | (w[i - 15] << 14)) ^ (w[i - 15] >>> 3);
+            const s1 = ((w[i - 2] >>> 17) | (w[i - 2] << 15)) ^ ((w[i - 2] >>> 19) | (w[i - 2] << 13)) ^ (w[i - 2] >>> 10);
+            w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+          }
+
+          let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+          for (let i = 0; i < 64; i++) {
+            const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+            const ch = (e & f) ^ (~e & g);
+            const temp1 = (h + S1 + ch + SHA256_K[i] + w[i]) >>> 0;
+            const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+            const maj = (a & b) ^ (a & c) ^ (b & c);
+            const temp2 = (S0 + maj) >>> 0;
+
+            h = g; g = f; f = e; e = (d + temp1) >>> 0;
+            d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+          }
+
+          h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+          h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+        }
+
+        return [h0, h1, h2, h3, h4, h5, h6, h7]
+          .map(function (v) { return v.toString(16).padStart(8, '0'); })
+          .join('');
+      }
+
+      async function sha256Hex(str) {
+        if (HAS_SUBTLE) {
+          try {
+            const encoded = new TextEncoder().encode(str);
+            const digest = await window.crypto.subtle.digest('SHA-256', encoded);
+            const arr = Array.from(new Uint8Array(digest));
+            return arr.map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+          } catch (_) {
+            return sha256Fallback(str);
+          }
+        }
+        return sha256Fallback(str);
+      }
+
+      function generateCryptoSeed() {
+        const buf = new Uint32Array(1);
+        if (window.crypto && window.crypto.getRandomValues) {
+          window.crypto.getRandomValues(buf);
+          return buf[0] >>> 0;
+        }
+        return ((Date.now() ^ 0x9e3779b9) >>> 0);
+      }
+
+      function createMulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a = (a + 0x6D2B79F5) >>> 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      /* =========================================================
+         3. SOF O'YIN MANTIG'I (O'yin va Server Replay uchun bir xil)
+         ========================================================= */
+      function createEmptyBoard() {
+        const b = [];
+        for (let r = 0; r < GRID_SIZE; r++) {
+          b.push(new Array(GRID_SIZE).fill(null));
+        }
+        return b;
+      }
+
+      function generateTray(rng) {
+        const tray = [];
+        for (let i = 0; i < 3; i++) {
+          const shapeIndex = Math.floor(rng() * SHAPES.length);
+          const colorIndex = Math.floor(rng() * COLORS.length);
+          tray.push({
+            shapeIndex: shapeIndex,
+            color: COLORS[colorIndex],
+            used: false
+          });
+        }
+        return tray;
+      }
+
+      function canPlace(board, shape, row, col) {
+        for (let r = 0; r < shape.length; r++) {
+          for (let c = 0; c < shape[r].length; c++) {
+            if (!shape[r][c]) continue;
+            const nr = row + r;
+            const nc = col + c;
+            if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) return false;
+            if (board[nr][nc] !== null) return false;
+          }
+        }
+        return true;
+      }
+
+      function hasAnyValidMove(board, tray) {
+        for (let i = 0; i < tray.length; i++) {
+          const item = tray[i];
+          if (!item || item.used) continue;
+          const shape = SHAPES[item.shapeIndex];
+          for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              if (canPlace(board, shape, r, c)) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      function findDensest3x3(board) {
+        let bestR = 2;
+        let bestC = 2;
+        let bestCount = -1;
+        for (let r = 0; r <= GRID_SIZE - 3; r++) {
+          for (let c = 0; c <= GRID_SIZE - 3; c++) {
+            let count = 0;
+            for (let dr = 0; dr < 3; dr++) {
+              for (let dc = 0; dc < 3; dc++) {
+                if (board[r + dr][c + dc] !== null) count++;
+              }
+            }
+            if (count > bestCount) {
+              bestCount = count;
+              bestR = r;
+              bestC = c;
+            }
+          }
+        }
+        return { r: bestR, c: bestC };
+      }
+
+      function applyMovePure(sim, move) {
+        if (move.type === 'REVIVE') {
+          if (sim.reviveUsed) return { ok: false };
+          sim.reviveUsed = true;
+          const area = findDensest3x3(sim.board);
+          const clearedCells = [];
+          for (let dr = 0; dr < 3; dr++) {
+            for (let dc = 0; dc < 3; dc++) {
+              const rr = area.r + dr;
+              const cc = area.c + dc;
+              if (sim.board[rr][cc] !== null) {
+                sim.board[rr][cc] = null;
+                clearedCells.push([rr, cc]);
+              }
+            }
+          }
+          return { ok: true, clearedCells: clearedCells, linesCleared: 0, pointsGained: 0 };
+        }
+
+        if (move.type !== 'PLACE') return { ok: false };
+        const slotItem = sim.tray[move.slot];
+        if (!slotItem || slotItem.used) return { ok: false };
+        const shape = SHAPES[slotItem.shapeIndex];
+        if (!canPlace(sim.board, shape, move.row, move.col)) return { ok: false };
+
+        let placedCount = 0;
+        for (let r = 0; r < shape.length; r++) {
+          for (let c = 0; c < shape[r].length; c++) {
+            if (shape[r][c]) {
+              sim.board[move.row + r][move.col + c] = slotItem.color;
+              placedCount++;
+            }
+          }
+        }
+        slotItem.used = true;
+
+        const fullRows = [];
+        const fullCols = [];
+        for (let r = 0; r < GRID_SIZE; r++) {
+          let full = true;
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (sim.board[r][c] === null) { full = false; break; }
+          }
+          if (full) fullRows.push(r);
+        }
+        for (let c = 0; c < GRID_SIZE; c++) {
+          let full = true;
+          for (let r = 0; r < GRID_SIZE; r++) {
+            if (sim.board[r][c] === null) { full = false; break; }
+          }
+          if (full) fullCols.push(c);
+        }
+
+        const clearedSet = new Set();
+        const clearedCells = [];
+        fullRows.forEach(function (r) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const key = r + ',' + c;
+            if (!clearedSet.has(key)) {
+              clearedSet.add(key);
+              clearedCells.push([r, c]);
+            }
+            sim.board[r][c] = null;
+          }
+        });
+        fullCols.forEach(function (c) {
+          for (let r = 0; r < GRID_SIZE; r++) {
+            const key = r + ',' + c;
+            if (!clearedSet.has(key)) {
+              clearedSet.add(key);
+              clearedCells.push([r, c]);
+            }
+            sim.board[r][c] = null;
+          }
+        });
+
+        const linesCleared = fullRows.length + fullCols.length;
+        let pointsGained = placedCount;
+        if (linesCleared > 0) {
+          sim.combo += 1;
+          pointsGained += linesCleared * 10 * linesCleared + (sim.combo - 1) * 15;
+        } else {
+          sim.combo = 0;
+        }
+        sim.score += pointsGained;
+
+        const allUsed = sim.tray.every(function (item) { return item.used; });
+        if (allUsed) {
+          sim.tray = generateTray(sim.rng);
+        }
+
+        return {
+          ok: true,
+          clearedCells: clearedCells,
+          linesCleared: linesCleared,
+          pointsGained: pointsGained
+        };
+      }
+
+      /* =========================================================
+         4. OVOZ EFFEKTLARI VA XAVFSIZ MUSIQA PLEYERI
+         ========================================================= */
+      let audioCtx = null;
+      let musicGain = null;
+      let sfxEnabled = true;
+
+      function ensureAudioCtx() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          audioCtx = new Ctx();
+          musicGain = audioCtx.createGain();
+          musicGain.gain.value = 0.45 * 0.25;
+          musicGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(function () {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, duration, type, volume, delay) {
+        if (!sfxEnabled) return;
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        const start = ctx.currentTime + (delay || 0);
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(volume || 0.12, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + duration);
+      }
+
+      const SFX = {
+        pick: function () { playTone(520, 0.06, 'sine', 0.08, 0); },
+        place: function () { playTone(260, 0.08, 'triangle', 0.12, 0); },
+        clear: function (combo) {
+          const base = 440 + Math.min(combo, 6) * 55;
+          playTone(base, 0.14, 'triangle', 0.14, 0);
+          playTone(base * 1.25, 0.16, 'sine', 0.14, 0.07);
+          playTone(base * 1.5, 0.22, 'sine', 0.13, 0.14);
+        },
+        gameover: function () {
+          playTone(320, 0.18, 'sawtooth', 0.09, 0);
+          playTone(240, 0.22, 'sawtooth', 0.09, 0.16);
+          playTone(170, 0.35, 'sawtooth', 0.09, 0.34);
+        },
+        revive: function () {
+          playTone(392, 0.12, 'sine', 0.12, 0);
+          playTone(523, 0.14, 'sine', 0.12, 0.1);
+          playTone(659, 0.22, 'sine', 0.14, 0.2);
+        }
+      };
+
+      const BUILTIN_TRACKS = [
+        { id: 'builtin-1', name: 'Neon Chill (Oflayn)', type: 'synth', tempoMs: 420, notes: [220, 261.6, 329.6, 392, 329.6, 293.7, 261.6, 196], wave: 'sine' },
+        { id: 'builtin-2', name: 'Kiber Ritm (Oflayn)', type: 'synth', tempoMs: 260, notes: [146.8, 220, 293.7, 220, 174.6, 261.6, 349.2, 261.6], wave: 'triangle' },
+        { id: 'builtin-3', name: 'Tinch Fokus (Oflayn)', type: 'synth', tempoMs: 600, notes: [196, 246.9, 293.7, 370, 293.7, 246.9, 220, 164.8], wave: 'sine' }
+      ];
+
+      const musicState = {
+        tracks: BUILTIN_TRACKS.slice(),
+        currentIndex: 0,
+        playing: false,
+        volume: 0.45,
+        ducked: false,
+        synthTimer: null,
+        step: 0,
+        audioEl: new Audio()
+      };
+      musicState.audioEl.loop = false;
+      musicState.audioEl.addEventListener('ended', function () {
+        nextTrack();
+      });
+
+      function effectiveVolume() {
+        return musicState.ducked ? musicState.volume * 0.2 : musicState.volume;
+      }
+
+      function applyMusicVolume() {
+        const v = effectiveVolume();
+        musicState.audioEl.volume = v;
+        if (musicGain && audioCtx) {
+          musicGain.gain.setTargetAtTime(v * 0.25, audioCtx.currentTime, 0.05);
+        }
+      }
+
+      function stopSynthLoop() {
+        if (musicState.synthTimer !== null) {
+          clearInterval(musicState.synthTimer);
+          musicState.synthTimer = null;
+        }
+      }
+
+      function startSynthLoop(track) {
+        stopSynthLoop();
+        const ctx = ensureAudioCtx();
+        if (!ctx || !musicGain) return;
+        applyMusicVolume();
+        musicState.step = 0;
+
+        function playStep() {
+          if (!musicState.playing) return;
+          const freq = track.notes[musicState.step % track.notes.length];
+          musicState.step++;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const env = ctx.createGain();
+          osc.type = track.wave;
+          osc.frequency.setValueAtTime(freq, now);
+          env.gain.setValueAtTime(0.001, now);
+          env.gain.linearRampToValueAtTime(0.55, now + 0.04);
+          env.gain.exponentialRampToValueAtTime(0.001, now + (track.tempoMs / 1000) * 0.9);
+          osc.connect(env);
+          env.connect(musicGain);
+          osc.start(now);
+          osc.stop(now + (track.tempoMs / 1000));
+        }
+
+        playStep();
+        musicState.synthTimer = setInterval(playStep, track.tempoMs);
+      }
+
+      function playCurrentTrack() {
+        const track = musicState.tracks[musicState.currentIndex];
+        if (!track) return;
+        musicState.playing = true;
+        stopSynthLoop();
+        musicState.audioEl.pause();
+
+        if (track.type === 'synth') {
+          startSynthLoop(track);
+        } else {
+          musicState.audioEl.src = track.url;
+          applyMusicVolume();
+          musicState.audioEl.play().catch(function () {
+            musicState.playing = false;
+            updateMusicUI();
+          });
+        }
+        updateMusicUI();
+      }
+
+      function pauseMusic() {
+        musicState.playing = false;
+        stopSynthLoop();
+        musicState.audioEl.pause();
+        updateMusicUI();
+      }
+
+      function toggleMusic() {
+        if (musicState.playing) {
+          pauseMusic();
+        } else {
+          playCurrentTrack();
+        }
+      }
+
+      function nextTrack() {
+        if (musicState.tracks.length === 0) return;
+        musicState.currentIndex = (musicState.currentIndex + 1) % musicState.tracks.length;
+        if (musicState.playing) {
+          playCurrentTrack();
+        } else {
+          updateMusicUI();
+        }
+      }
+
+      function validateAndAddFiles(fileList) {
+        let added = 0;
+        let errors = [];
+        for (let i = 0; i < fileList.length; i++) {
+          const file = fileList[i];
+          const lowerName = file.name.toLowerCase();
+          const hasExt = ALLOWED_EXTS.some(function (ext) { return lowerName.endsWith(ext); });
+          const hasMime = ALLOWED_MIMES.indexOf(file.type) !== -1;
+
+          if (!hasExt || !hasMime) {
+            errors.push(file.name + ': ruxsat etilmagan format');
+            continue;
+          }
+          if (file.size > MAX_AUDIO_BYTES) {
+            errors.push(file.name + ': 25 MB dan katta');
+            continue;
+          }
+
+          const url = URL.createObjectURL(file);
+          musicState.tracks.push({
+            id: 'user-' + Date.now() + '-' + i,
+            name: file.name,
+            type: 'file',
+            url: url
+          });
+          added++;
+        }
+
+        if (added > 0) {
+          musicState.currentIndex = musicState.tracks.length - 1;
+          playCurrentTrack();
+          showMusicStatus(added + ' ta qo‘shiq qo‘shildi va ijro etilmoqda.', false);
+        } else if (errors.length > 0) {
+          showMusicStatus('Rad etildi: ' + errors.join('; '), true);
+        }
+        renderTrackList();
+      }
+
+      function removeUserTrack(idx) {
+        const track = musicState.tracks[idx];
+        if (!track || track.type !== 'file') return;
+        const wasCurrent = idx === musicState.currentIndex;
+        if (wasCurrent) {
+          musicState.audioEl.pause();
+          musicState.audioEl.removeAttribute('src');
+        }
+        URL.revokeObjectURL(track.url);
+        musicState.tracks.splice(idx, 1);
+
+        if (musicState.currentIndex >= musicState.tracks.length) {
+          musicState.currentIndex = 0;
+        }
+        if (wasCurrent && musicState.playing) {
+          playCurrentTrack();
+        } else {
+          updateMusicUI();
+        }
+        renderTrackList();
+      }
+
+      window.addEventListener('beforeunload', function () {
+        musicState.tracks.forEach(function (t) {
+          if (t.type === 'file' && t.url) URL.revokeObjectURL(t.url);
+        });
+      });
+
+      /* =========================================================
+         5. O'YIN HOLATI VA IMZOLI LOCALSTORAGE
+         ========================================================= */
+      const state = {
+        seed: 0,
+        rng: null,
+        board: createEmptyBoard(),
+        tray: [],
+        score: 0,
+        best: 0,
+        combo: 0,
+        reviveUsed: false,
+        gameOver: false,
+        moveLog: [],
+        chainHash: 'GENESIS',
+        tamperDetected: false,
+        storageStatus: 'Toza'
+      };
+
+      async function signBestScore(val) {
+        return sha256Hex(SIGN_SALT + '|BEST|' + String(val));
+      }
+
+      async function loadBestScore() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            state.best = 0;
+            state.storageStatus = 'Yangi (imzoli saqlash tayyor)';
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.best !== 'number' || !Number.isInteger(parsed.best) || parsed.best < 0 || typeof parsed.sig !== 'string') {
+            throw new Error('Noto‘g‘ri format');
+          }
+          const expected = await signBestScore(parsed.best);
+          if (expected !== parsed.sig) {
+            state.best = 0;
+            state.tamperDetected = true;
+            state.storageStatus = 'OGOHLANTIRISH: localStorage o‘zgartirilgan (0 ga qaytarildi)';
+            window.localStorage.removeItem(STORAGE_KEY);
+          } else {
+            state.best = parsed.best;
+            state.storageStatus = 'Haqiqiy (SHA-256 imzo mos)';
+          }
+        } catch (_) {
+          state.best = 0;
+          state.storageStatus = 'Buzilgan ma’lumot tozalandi';
+          try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        }
+        updateScoreUI();
+      }
+
+      async function saveBestScore(val) {
+        state.best = val;
+        try {
+          const sig = await signBestScore(val);
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ best: val, sig: sig }));
+          state.storageStatus = 'Haqiqiy (SHA-256 imzo mos)';
+        } catch (_) {}
+      }
+
+      async function appendMoveHash(move) {
+        const payload = state.chainHash + '|' + state.moveLog.length + '|' + JSON.stringify(move) + '|' + state.score;
+        state.chainHash = await sha256Hex(payload);
+        updateSecurityStrip();
+      }
+
+      async function startNewGame() {
+        state.seed = generateCryptoSeed();
+        state.rng = createMulberry32(state.seed);
+        state.board = createEmptyBoard();
+        state.tray = generateTray(state.rng);
+        state.score = 0;
+        state.combo = 0;
+        state.reviveUsed = false;
+        state.gameOver = false;
+        state.moveLog = [];
+        state.tamperDetected = false;
+        state.chainHash = await sha256Hex('GENESIS|' + state.seed);
+
+        closeModal(els.modalGameOver);
+        renderBoard();
+        renderTray();
+        updateScoreUI();
+        updateSecurityStrip();
+      }
+
+      /* =========================================================
+         6. DOM ELEMENTLAR (Faqat textContent / createElement)
+         ========================================================= */
+      const els = {
+        board: document.getElementById('board'),
+        tray: document.getElementById('tray'),
+        dragGhost: document.getElementById('dragGhost'),
+        toastLayer: document.getElementById('toastLayer'),
+        scoreVal: document.getElementById('scoreVal'),
+        bestVal: document.getElementById('bestVal'),
+        comboVal: document.getElementById('comboVal'),
+        secBadge: document.getElementById('secBadge'),
+        moveCounter: document.getElementById('moveCounter'),
+        btnSfx: document.getElementById('btnSfx'),
+        btnSecurity: document.getElementById('btnSecurity'),
+        btnRestart: document.getElementById('btnRestart'),
+        musicDot: document.getElementById('musicDot'),
+        musicTitle: document.getElementById('musicTitle'),
+        btnMusicToggle: document.getElementById('btnMusicToggle'),
+        btnMusicNext: document.getElementById('btnMusicNext'),
+        btnMusicModal: document.getElementById('btnMusicModal'),
+        modalGameOver: document.getElementById('modalGameOver'),
+        finalScore: document.getElementById('finalScore'),
+        finalBest: document.getElementById('finalBest'),
+        btnRevive: document.getElementById('btnRevive'),
+        btnPlayAgain: document.getElementById('btnPlayAgain'),
+        modalAd: document.getElementById('modalAd'),
+        adTimer: document.getElementById('adTimer'),
+        btnAdClaim: document.getElementById('btnAdClaim'),
+        modalMusic: document.getElementById('modalMusic'),
+        btnCloseMusic: document.getElementById('btnCloseMusic'),
+        musicVol: document.getElementById('musicVol'),
+        musicVolLabel: document.getElementById('musicVolLabel'),
+        trackList: document.getElementById('trackList'),
+        musicStatus: document.getElementById('musicStatus'),
+        audioFileInput: document.getElementById('audioFileInput'),
+        btnAddTrack: document.getElementById('btnAddTrack'),
+        modalSecurity: document.getElementById('modalSecurity'),
+        btnCloseSecurity: document.getElementById('btnCloseSecurity'),
+        secSeed: document.getElementById('secSeed'),
+        secHash: document.getElementById('secHash'),
+        secStorageStatus: document.getElementById('secStorageStatus'),
+        secCryptoEngine: document.getElementById('secCryptoEngine'),
+        secTestResult: document.getElementById('secTestResult'),
+        btnVerifyReplay: document.getElementById('btnVerifyReplay'),
+        btnCheatTest: document.getElementById('btnCheatTest')
+      };
+
+      const cellNodes = [];
+      function initBoardDOM() {
+        els.board.textContent = '';
+        for (let r = 0; r < GRID_SIZE; r++) {
+          const rowNodes = [];
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.setAttribute('role', 'gridcell');
+            els.board.appendChild(cell);
+            rowNodes.push(cell);
+          }
+          cellNodes.push(rowNodes);
+        }
+      }
+
+      function renderBoard() {
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const cell = cellNodes[r][c];
+            const color = state.board[r][c];
+            cell.classList.remove('preview-valid', 'preview-clear', 'clearing');
+            if (color) {
+              cell.classList.add('filled');
+              cell.style.backgroundColor = color;
+            } else {
+              cell.classList.remove('filled');
+              cell.style.backgroundColor = '';
+            }
+          }
+        }
+      }
+
+      function buildPieceElement(shape, color, cellPx) {
+        const grid = document.createElement('div');
+        grid.className = 'piece-grid';
+        grid.style.gridTemplateColumns = 'repeat(' + shape[0].length + ', ' + cellPx + 'px)';
+        grid.style.gridTemplateRows = 'repeat(' + shape.length + ', ' + cellPx + 'px)';
+
+        for (let r = 0; r < shape.length; r++) {
+          for (let c = 0; c < shape[r].length; c++) {
+            const pc = document.createElement('div');
+            pc.className = 'piece-cell';
+            if (shape[r][c]) {
+              pc.classList.add('solid');
+              pc.style.backgroundColor = color;
+            }
+            grid.appendChild(pc);
+          }
+        }
+        return grid;
+      }
+
+      function renderTray() {
+        els.tray.textContent = '';
+        for (let i = 0; i < state.tray.length; i++) {
+          const item = state.tray[i];
+          const slot = document.createElement('div');
+          slot.className = 'slot' + (item.used ? ' empty' : '');
+          slot.dataset.slot = String(i);
+
+          if (!item.used) {
+            const shape = SHAPES[item.shapeIndex];
+            const maxDim = Math.max(shape.length, shape[0].length);
+            const cellPx = maxDim >= 5 ? 14 : (maxDim === 4 ? 17 : 20);
+            slot.appendChild(buildPieceElement(shape, item.color, cellPx));
+            slot.addEventListener('pointerdown', onSlotPointerDown);
+          }
+          els.tray.appendChild(slot);
+        }
+      }
+
+      function updateScoreUI() {
+        els.scoreVal.textContent = String(state.score);
+        els.bestVal.textContent = String(state.best);
+        els.comboVal.textContent = state.combo + 'x';
+      }
+
+      function updateSecurityStrip() {
+        els.moveCounter.textContent = 'Yurishlar: ' + state.moveLog.length;
+        if (state.tamperDetected) {
+          els.secBadge.textContent = '● OGOHLANTIRISH: Buzilish aniqlandi!';
+          els.secBadge.classList.add('alert');
+        } else {
+          els.secBadge.textContent = '● Himoya faol (SHA-256)';
+          els.secBadge.classList.remove('alert');
+        }
+      }
+
+      function showToast(text) {
+        const el = document.createElement('div');
+        el.className = 'combo-toast';
+        el.textContent = text;
+        els.toastLayer.textContent = '';
+        els.toastLayer.appendChild(el);
+        setTimeout(function () {
+          if (el.parentNode) el.parentNode.removeChild(el);
+        }, 920);
+      }
+
+      function updateMusicUI() {
+        const track = musicState.tracks[musicState.currentIndex];
+        els.musicTitle.textContent = '🎵 ' + (track ? track.name : 'Musiqa yo‘q');
+        els.btnMusicToggle.textContent = musicState.playing ? '⏸' : '▶';
+        if (musicState.playing) {
+          els.musicDot.classList.add('playing');
+        } else {
+          els.musicDot.classList.remove('playing');
+        }
+      }
+
+      function showMusicStatus(msg, isError) {
+        els.musicStatus.textContent = msg;
+        els.musicStatus.className = 'status-msg show' + (isError ? ' error' : '');
+      }
+
+      function renderTrackList() {
+        els.trackList.textContent = '';
+        musicState.tracks.forEach(function (track, idx) {
+          const row = document.createElement('div');
+          row.className = 'track-item' + (idx === musicState.currentIndex ? ' active' : '');
+
+          const title = document.createElement('div');
+          title.className = 'track-title';
+          title.textContent = (idx === musicState.currentIndex && musicState.playing ? '▶ ' : '♪ ') + track.name;
+          title.addEventListener('click', function () {
+            musicState.currentIndex = idx;
+            playCurrentTrack();
+            renderTrackList();
+          });
+          row.appendChild(title);
+
+          if (track.type === 'file') {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'icon-btn';
+            delBtn.textContent = '🗑';
+            delBtn.title = 'O‘chirish';
+            delBtn.addEventListener('click', function () {
+              removeUserTrack(idx);
+            });
+            row.appendChild(delBtn);
+          }
+          els.trackList.appendChild(row);
+        });
+      }
+
+      function openModal(el) { el.classList.add('open'); }
+      function closeModal(el) { el.classList.remove('open'); }
+
+      /* =========================================================
+         7. DRAG & DROP (Sichqoncha va Sensorli ekranlar uchun)
+         ========================================================= */
+      const drag = {
+        active: false,
+        slotIndex: -1,
+        pointerId: null,
+        offsetY: 0,
+        cellSize: 40,
+        lastRow: -1,
+        lastCol: -1
+      };
+
+      function getBoardMetrics() {
+        const rect = els.board.getBoundingClientRect();
+        const gap = 5;
+        const cellSize = (rect.width - gap * (GRID_SIZE - 1)) / GRID_SIZE;
+        return { rect: rect, gap: gap, cellSize: cellSize };
+      }
+
+      function clearBoardPreview() {
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const cell = cellNodes[r][c];
+            cell.classList.remove('preview-valid', 'preview-clear');
+            if (state.board[r][c] === null) {
+              cell.style.backgroundColor = '';
+            }
+          }
+        }
+      }
+
+      function showBoardPreview(shape, color, row, col) {
+        clearBoardPreview();
+        if (!canPlace(state.board, shape, row, col)) return false;
+
+        // Vaqtinchalik to'lishni tekshirish
+        const tempFilled = function (rr, cc) {
+          if (state.board[rr][cc] !== null) return true;
+          const sr = rr - row;
+          const sc = cc - col;
+          if (sr >= 0 && sr < shape.length && sc >= 0 && sc < shape[0].length) {
+            return Boolean(shape[sr][sc]);
+          }
+          return false;
+        };
+
+        for (let r = 0; r < shape.length; r++) {
+          for (let c = 0; c < shape[r].length; c++) {
+            if (shape[r][c]) {
+              const cell = cellNodes[row + r][col + c];
+              cell.classList.add('preview-valid');
+              cell.style.backgroundColor = color;
+            }
+          }
+        }
+
+        for (let r = 0; r < GRID_SIZE; r++) {
+          let full = true;
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (!tempFilled(r, c)) { full = false; break; }
+          }
+          if (full) {
+            for (let c = 0; c < GRID_SIZE; c++) cellNodes[r][c].classList.add('preview-clear');
+          }
+        }
+
+        for (let c = 0; c < GRID_SIZE; c++) {
+          let full = true;
+          for (let r = 0; r < GRID_SIZE; r++) {
+            if (!tempFilled(r, c)) { full = false; break; }
+          }
+          if (full) {
+            for (let r = 0; r < GRID_SIZE; r++) cellNodes[r][c].classList.add('preview-clear');
+          }
+        }
+
+        return true;
+      }
+
+      function positionGhost(clientX, clientY) {
+        const item = state.tray[drag.slotIndex];
+        if (!item) return;
+        const shape = SHAPES[item.shapeIndex];
+        const m = getBoardMetrics();
+        const ghostW = shape[0].length * m.cellSize + (shape[0].length - 1) * 3;
+        const ghostH = shape.length * m.cellSize + (shape.length - 1) * 3;
+        const left = clientX - ghostW / 2;
+        const top = clientY - ghostH / 2 - drag.offsetY;
+
+        els.dragGhost.style.transform = 'translate3d(' + left + 'px, ' + top + 'px, 0)';
+
+        const step = m.cellSize + m.gap;
+        const col = Math.round((left - m.rect.left) / step);
+        const row = Math.round((top - m.rect.top) / step);
+
+        if (row !== drag.lastRow || col !== drag.lastCol) {
+          drag.lastRow = row;
+          drag.lastCol = col;
+          showBoardPreview(shape, item.color, row, col);
+        }
+      }
+
+      function onSlotPointerDown(e) {
+        if (state.gameOver || drag.active) return;
+        const slotEl = e.currentTarget;
+        const slotIdx = Number(slotEl.dataset.slot);
+        const item = state.tray[slotIdx];
+        if (!item || item.used) return;
+
+        e.preventDefault();
+        ensureAudioCtx();
+        SFX.pick();
+
+        const m = getBoardMetrics();
+        drag.active = true;
+        drag.slotIndex = slotIdx;
+        drag.pointerId = e.pointerId;
+        drag.offsetY = e.pointerType === 'touch' ? 68 : 10;
+        drag.cellSize = m.cellSize;
+        drag.lastRow = -99;
+        drag.lastCol = -99;
+
+        slotEl.classList.add('dragging');
+        els.dragGhost.textContent = '';
+        els.dragGhost.appendChild(buildPieceElement(SHAPES[item.shapeIndex], item.color, Math.floor(m.cellSize)));
+        els.dragGhost.style.display = 'block';
+
+        positionGhost(e.clientX, e.clientY);
+        window.addEventListener('pointermove', onPointerMove, { passive: false });
+        window.addEventListener('pointerup', onPointerUp);
+        window.addEventListener('pointercancel', onPointerUp);
+      }
+
+      function onPointerMove(e) {
+        if (!drag.active || e.pointerId !== drag.pointerId) return;
+        e.preventDefault();
+        positionGhost(e.clientX, e.clientY);
+      }
+
+      async function onPointerUp(e) {
+        if (!drag.active || e.pointerId !== drag.pointerId) return;
+
+        const slotIdx = drag.slotIndex;
+        const row = drag.lastRow;
+        const col = drag.lastCol;
+
+        drag.active = false;
+        drag.slotIndex = -1;
+        drag.pointerId = null;
+
+        els.dragGhost.style.display = 'none';
+        els.dragGhost.textContent = '';
+        clearBoardPreview();
+
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+        window.removeEventListener('pointercancel', onPointerUp);
+
+        const move = { type: 'PLACE', slot: slotIdx, row: row, col: col };
+        const result = applyMovePure(state, move);
+
+        if (result.ok) {
+          state.moveLog.push(move);
+          await appendMoveHash(move);
+
+          if (result.linesCleared > 0) {
+            SFX.clear(state.combo);
+            showToast(state.combo > 1 ? ('KOMBO ' + state.combo + 'x! +' + result.pointsGained) : ('+' + result.pointsGained));
+          } else {
+            SFX.place();
+          }
+
+          if (state.score > state.best && !state.tamperDetected) {
+            await saveBestScore(state.score);
+          }
+
+          renderBoard();
+          if (result.clearedCells.length > 0) {
+            result.clearedCells.forEach(function (pair) {
+              cellNodes[pair[0]][pair[1]].classList.add('clearing');
+            });
+            setTimeout(renderBoard, 260);
+          }
+          renderTray();
+          updateScoreUI();
+
+          if (!hasAnyValidMove(state.board, state.tray)) {
+            state.gameOver = true;
+            SFX.gameover();
+            els.finalScore.textContent = String(state.score);
+            els.finalBest.textContent = String(state.best);
+            els.btnRevive.style.display = state.reviveUsed ? 'none' : 'inline-flex';
+            openModal(els.modalGameOver);
+          }
+        } else {
+          renderTray();
+        }
+      }
+
+      /* =========================================================
+         8. MONOTONIK REKLAMA VA REVIVE
+         ========================================================= */
+      let adInterval = null;
+      let adStartMono = 0;
+      const AD_DURATION_MS = 3000;
+
+      function startAdRevive() {
+        if (state.reviveUsed) return;
+        closeModal(els.modalGameOver);
+        openModal(els.modalAd);
+
+        musicState.ducked = true;
+        applyMusicVolume();
+
+        adStartMono = performance.now();
+        els.btnAdClaim.disabled = true;
+        els.btnAdClaim.textContent = 'Kutilmoqda...';
+        els.adTimer.textContent = '3';
+
+        if (adInterval) clearInterval(adInterval);
+        adInterval = setInterval(function () {
+          const elapsed = performance.now() - adStartMono;
+          const remaining = Math.max(0, Math.ceil((AD_DURATION_MS - elapsed) / 1000));
+          els.adTimer.textContent = String(remaining);
+
+          if (elapsed >= AD_DURATION_MS) {
+            clearInterval(adInterval);
+            adInterval = null;
+            els.btnAdClaim.disabled = false;
+            els.btnAdClaim.textContent = '✅ 3x3 ni tozalab davom etish';
+          }
+        }, 120);
+      }
+
+      async function claimAdRevive() {
+        if (performance.now() - adStartMono < AD_DURATION_MS) return;
+        closeModal(els.modalAd);
+        musicState.ducked = false;
+        applyMusicVolume();
+
+        const move = { type: 'REVIVE' };
+        const res = applyMovePure(state, move);
+        if (res.ok) {
+          state.gameOver = false;
+          state.moveLog.push(move);
+          await appendMoveHash(move);
+          SFX.revive();
+          renderBoard();
+          renderTray();
+          showToast('3x3 TOZALANDI!');
+        }
+      }
+
+      /* =========================================================
+         9. XAVFSIZLIK INSPEKTORI (Server Replay + Cheat Demo)
+         ========================================================= */
+      function refreshSecurityModal() {
+        els.secSeed.textContent = String(state.seed);
+        els.secHash.textContent = state.chainHash;
+        els.secStorageStatus.textContent = state.storageStatus;
+        els.secCryptoEngine.textContent = HAS_SUBTLE ? 'WebCrypto Subtle (SHA-256)' : 'Sof JS SHA-256 (file:// mos)';
+        els.secTestResult.className = 'status-msg';
+      }
+
+      function verifyServerReplay() {
+        const simRng = createMulberry32(state.seed);
+        const sim = {
+          rng: simRng,
+          board: createEmptyBoard(),
+          tray: generateTray(simRng),
+          score: 0,
+          combo: 0,
+          reviveUsed: false
+        };
+
+        for (let i = 0; i < state.moveLog.length; i++) {
+          const res = applyMovePure(sim, state.moveLog[i]);
+          if (!res.ok) {
+            state.tamperDetected = true;
+            updateSecurityStrip();
+            els.secTestResult.textContent = '❌ RAD ETILDI: ' + (i + 1) + '-yurish qoidalarga zid!';
+            els.secTestResult.className = 'status-msg show error';
+            return;
+          }
+        }
+
+        let boardMatch = true;
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (sim.board[r][c] !== state.board[r][c]) {
+              boardMatch = false;
+              break;
+            }
+          }
+        }
+
+        if (sim.score !== state.score || !boardMatch) {
+          state.tamperDetected = true;
+          updateSecurityStrip();
+          els.secTestResult.textContent = '❌ SOXTALASHTIRISH ANIQLANDI! Haqiqiy hisob: ' + sim.score + ', ekrandagi soxta hisob: ' + state.score + '.';
+          els.secTestResult.className = 'status-msg show error';
+        } else {
+          els.secTestResult.textContent = '✅ TASDIQLANDI! Barcha ' + state.moveLog.length + ' ta yurish va ' + sim.score + ' ball 100% mos keldi.';
+          els.secTestResult.className = 'status-msg show';
+        }
+      }
+
+      function runCheatDemo() {
+        state.score += 5000;
+        updateScoreUI();
+        verifyServerReplay();
+      }
+
+      /* =========================================================
+         10. TUGMALARNI BOG'LASH VA ISHGA TUSHIRISH
+         ========================================================= */
+      els.btnSfx.addEventListener('click', function () {
+        sfxEnabled = !sfxEnabled;
+        els.btnSfx.textContent = sfxEnabled ? '🔊 Ovoz' : '🔇 Ovoz';
+      });
+
+      els.btnRestart.addEventListener('click', function () {
+        startNewGame();
+      });
+
+      els.btnPlayAgain.addEventListener('click', function () {
+        startNewGame();
+      });
+
+      els.btnRevive.addEventListener('click', startAdRevive);
+      els.btnAdClaim.addEventListener('click', claimAdRevive);
+
+      els.btnMusicToggle.addEventListener('click', toggleMusic);
+      els.btnMusicNext.addEventListener('click', nextTrack);
+      els.btnMusicModal.addEventListener('click', function () {
+        els.musicStatus.className = 'status-msg';
+        renderTrackList();
+        openModal(els.modalMusic);
+      });
+      els.btnCloseMusic.addEventListener('click', function () { closeModal(els.modalMusic); });
+      els.btnAddTrack.addEventListener('click', function () { els.audioFileInput.click(); });
+      els.audioFileInput.addEventListener('change', function (e) {
+        if (e.target.files && e.target.files.length > 0) {
+          validateAndAddFiles(e.target.files);
+          e.target.value = '';
+        }
+      });
+      els.musicVol.addEventListener('input', function () {
+        const val = Number(els.musicVol.value);
+        musicState.volume = val / 100;
+        els.musicVolLabel.textContent = val + '%';
+        applyMusicVolume();
+      });
+
+      els.btnSecurity.addEventListener('click', function () {
+        refreshSecurityModal();
+        openModal(els.modalSecurity);
+      });
+      els.btnCloseSecurity.addEventListener('click', function () { closeModal(els.modalSecurity); });
+      els.btnVerifyReplay.addEventListener('click', verifyServerReplay);
+      els.btnCheatTest.addEventListener('click', runCheatDemo);
+
+      // Modal tashqarisini bosganda yopish (reklamadan tashqari)
+      [els.modalMusic, els.modalSecurity].forEach(function (backdrop) {
+        backdrop.addEventListener('click', function (e) {
+          if (e.target === backdrop) closeModal(backdrop);
+        });
+      });
+
+      initBoardDOM();
+      updateMusicUI();
+      loadBestScore().then(startNewGame);
+    })();
+  </script>
+</body>
+</html>
