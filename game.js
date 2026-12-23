@@ -2,7 +2,7 @@
   'use strict';
 
   /* =========================================================
-     1. O'ZGARMAS KONSTANTALAR (Object.freeze bilan himoyalangan)
+     1. KONSTANTALAR
      ========================================================= */
   const GRID_SIZE = 8;
   const PROFILE_KEY = 'blok_ustasi_pro_profile_v1';
@@ -11,13 +11,9 @@
   const BLITZ_DURATION_MS = 120000;
   const BLITZ_LINE_BONUS_MS = 2000;
   const AD_DURATION_MS = 3000;
+  const MAX_PARTICLES = 48;
 
-  const TOOL_COSTS = Object.freeze({
-    rotate: 15,
-    shuffle: 25,
-    bomb: 40
-  });
-
+  const TOOL_COSTS = Object.freeze({ rotate: 15, shuffle: 25, bomb: 40 });
   const ALLOWED_EXTS = Object.freeze(['.mp3', '.wav', '.ogg', '.m4a']);
   const ALLOWED_MIMES = Object.freeze([
     'audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/x-wav',
@@ -68,10 +64,9 @@
   ]);
 
   /* =========================================================
-     2. YASHIRIN KRIPTOGRAFIYA VA ANTI-CHEAT (ORQA FONDA)
+     2. ORQA FON KRIPTOGRAFIYASI (EKRANNI QOTIRMAYDI)
      ========================================================= */
   const HAS_SUBTLE = Boolean(window.crypto && window.crypto.subtle);
-
   const SHA256_K = Object.freeze([
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
     0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -117,11 +112,9 @@
         const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
         const maj = (a & b) ^ (a & c) ^ (b & c);
         const temp2 = (S0 + maj) >>> 0;
-
         h = g; g = f; f = e; e = (d + temp1) >>> 0;
         d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
       }
-
       h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
       h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
     }
@@ -197,11 +190,9 @@
   function generateTray(rng) {
     const tray = [];
     for (let i = 0; i < 3; i++) {
-      const shapeIdx = Math.floor(rng() * SHAPES.length);
-      const colorIdx = Math.floor(rng() * 6);
       tray.push({
-        shape: cloneShape(SHAPES[shapeIdx]),
-        colorIdx: colorIdx,
+        shape: cloneShape(SHAPES[Math.floor(rng() * SHAPES.length)]),
+        colorIdx: Math.floor(rng() * 6),
         used: false
       });
     }
@@ -272,11 +263,7 @@
             if (board[r + dr][c + dc] !== null) count++;
           }
         }
-        if (count > bestCount) {
-          bestCount = count;
-          bestR = r;
-          bestC = c;
-        }
+        if (count > bestCount) { bestCount = count; bestR = r; bestC = c; }
       }
     }
     return { r: bestR, c: bestC };
@@ -366,7 +353,7 @@
     let diamondsFound = 0;
 
     function clearCell(r, c) {
-      const key = r + ',' + c;
+      const key = r * 8 + c;
       if (clearedMap.has(key)) return;
       clearedMap.add(key);
       const cellObj = sim.board[r][c];
@@ -406,7 +393,7 @@
   }
 
   /* =========================================================
-     4. IMZOLI PROFIL (YASHIRIN SHA-256 HIMOYA)
+     4. IMZOLI PROFIL (ASINXRON, O'YINNI TO'XTATMAYDI)
      ========================================================= */
   function createDefaultProfile() {
     return {
@@ -425,6 +412,9 @@
   }
 
   let profile = createDefaultProfile();
+  let savePending = false;
+  let saveRunning = false;
+  let hashQueue = Promise.resolve();
 
   async function signProfile(data) {
     return sha256Hex(SIGN_SALT + '|' + JSON.stringify(data));
@@ -445,7 +435,7 @@
       const raw = window.localStorage.getItem(PROFILE_KEY);
       if (!raw) {
         profile = createDefaultProfile();
-        await saveProfile();
+        scheduleSaveProfile();
         return;
       }
       const parsed = JSON.parse(raw);
@@ -454,10 +444,9 @@
       }
       const expected = await signProfile(parsed.data);
       if (expected !== parsed.sig) {
-        // Soxta o'zgartirish aniqlansa, jimgina asl holatga qaytariladi
         profile = createDefaultProfile();
         window.localStorage.removeItem(PROFILE_KEY);
-        await saveProfile();
+        scheduleSaveProfile();
       } else {
         profile = Object.assign(createDefaultProfile(), parsed.data);
         ensureDailyQuestsFresh();
@@ -469,85 +458,113 @@
     applyTheme(profile.activeTheme);
   }
 
-  async function saveProfile() {
-    try {
-      const sig = await signProfile(profile);
-      window.localStorage.setItem(PROFILE_KEY, JSON.stringify({ data: profile, sig: sig }));
-    } catch (_) {}
+  function scheduleSaveProfile() {
     updateQuestBadge();
+    savePending = true;
+    if (saveRunning) return;
+    saveRunning = true;
+
+    function flush() {
+      savePending = false;
+      const snapshot = JSON.parse(JSON.stringify(profile));
+      signProfile(snapshot).then(function (sig) {
+        try {
+          window.localStorage.setItem(PROFILE_KEY, JSON.stringify({ data: snapshot, sig: sig }));
+        } catch (_) {}
+      }).catch(function () {}).finally(function () {
+        if (savePending) flush();
+        else saveRunning = false;
+      });
+    }
+    setTimeout(flush, 0);
   }
 
-  function getActivePalette() {
-    return THEME_PALETTES[profile.activeTheme] || THEME_PALETTES.neon;
+  function queueMoveHash(move, scoreSnapshot, moveCount) {
+    hashQueue = hashQueue.then(function () {
+      const payload = state.chainHash + '|' + moveCount + '|' + JSON.stringify(move) + '|' + scoreSnapshot;
+      return sha256Hex(payload).then(function (h) { state.chainHash = h; });
+    }).catch(function () {});
   }
 
   function colorFromIdx(idx) {
-    const pal = getActivePalette();
+    const pal = THEME_PALETTES[profile.activeTheme] || THEME_PALETTES.neon;
     return pal[idx % pal.length];
   }
 
   function applyTheme(themeId) {
     const valid = THEMES.some(function (t) { return t.id === themeId; });
-    const chosen = valid ? themeId : 'neon';
-    profile.activeTheme = chosen;
-    document.documentElement.setAttribute('data-theme', chosen);
+    profile.activeTheme = valid ? themeId : 'neon';
+    document.documentElement.setAttribute('data-theme', profile.activeTheme);
     renderBoard();
     renderTray();
   }
 
   /* =========================================================
-     5. ZARRACHALAR (PARTICLES) VA SILKINISH
+     5. YENGIL 60 FPS ZARRACHALAR (fillRect + 1 MARTA O'LCHASH)
      ========================================================= */
-  const fx = { particles: [], rafId: null };
+  const fx = { particles: [], rafId: null, ctx: null, w: 0, h: 0 };
 
   function syncCanvasSize() {
-    const wrap = els.boardWrap;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = wrap.clientWidth;
-    const h = wrap.clientHeight;
-    if (els.fxCanvas.width !== Math.floor(w * dpr) || els.fxCanvas.height !== Math.floor(h * dpr)) {
-      els.fxCanvas.width = Math.floor(w * dpr);
-      els.fxCanvas.height = Math.floor(h * dpr);
+    const w = els.boardWrap.clientWidth;
+    const h = els.boardWrap.clientHeight;
+    if (w <= 0 || h <= 0) return;
+    if (fx.w !== w || fx.h !== h) {
+      fx.w = w;
+      fx.h = h;
+      els.fxCanvas.width = w;
+      els.fxCanvas.height = h;
+      fx.ctx = els.fxCanvas.getContext('2d', { alpha: true });
     }
   }
 
-  function spawnCellParticles(r, c, color, count) {
+  function spawnClearedParticles(clearedCells, perCell) {
+    if (!clearedCells || clearedCells.length === 0) return;
+    syncCanvasSize();
     const wrapRect = els.boardWrap.getBoundingClientRect();
-    const cellRect = cellNodes[r][c].getBoundingClientRect();
-    const cx = cellRect.left - wrapRect.left + cellRect.width / 2;
-    const cy = cellRect.top - wrapRect.top + cellRect.height / 2;
+    const boardRect = els.board.getBoundingClientRect();
+    const gap = 5;
+    const cellSize = (boardRect.width - gap * (GRID_SIZE - 1)) / GRID_SIZE;
+    const offsetX = boardRect.left - wrapRect.left;
+    const offsetY = boardRect.top - wrapRect.top;
 
-    for (let i = 0; i < count; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = 1.6 + Math.random() * 4.5;
-      fx.particles.push({
-        x: cx,
-        y: cy,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 1.3,
-        size: 3 + Math.random() * 4.5,
-        color: color,
-        alpha: 1,
-        decay: 0.024 + Math.random() * 0.02
-      });
+    for (let j = 0; j < clearedCells.length; j++) {
+      const cl = clearedCells[j];
+      const cx = offsetX + cl.c * (cellSize + gap) + cellSize * 0.5;
+      const cy = offsetY + cl.r * (cellSize + gap) + cellSize * 0.5;
+      const color = colorFromIdx(cl.colorIdx);
+
+      for (let i = 0; i < perCell; i++) {
+        if (fx.particles.length >= MAX_PARTICLES) fx.particles.shift();
+        const angle = Math.random() * 6.283;
+        const speed = 1.8 + Math.random() * 4.2;
+        fx.particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.2,
+          size: 5 + Math.random() * 4,
+          color: color,
+          alpha: 1,
+          decay: 0.032 + Math.random() * 0.02
+        });
+      }
     }
+
     if (!fx.rafId) {
-      syncCanvasSize();
       fx.rafId = requestAnimationFrame(stepParticles);
     }
   }
 
   function stepParticles() {
-    const ctx = els.fxCanvas.getContext('2d');
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, els.boardWrap.clientWidth, els.boardWrap.clientHeight);
+    const ctx = fx.ctx;
+    if (!ctx) { fx.rafId = null; return; }
+    ctx.clearRect(0, 0, fx.w, fx.h);
 
     for (let i = fx.particles.length - 1; i >= 0; i--) {
       const p = fx.particles[i];
       p.x += p.vx;
       p.y += p.vy;
-      p.vy += 0.14;
+      p.vy += 0.16;
       p.alpha -= p.decay;
       if (p.alpha <= 0) {
         fx.particles.splice(i, 1);
@@ -555,9 +572,7 @@
       }
       ctx.globalAlpha = p.alpha;
       ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
     }
     ctx.globalAlpha = 1;
 
@@ -572,7 +587,7 @@
   }
 
   /* =========================================================
-     6. UMUMIY OVOZ (MASTER MUTE), OVOZLI TABRIK VA MUSIQA
+     6. OVOZ, OVOZLI TABRIK VA MUSIQA
      ========================================================= */
   let audioCtx = null;
   let musicGain = null;
@@ -619,8 +634,8 @@
       playTone(820, 0.11, 'sine', 0.09, 0.06);
     },
     bomb: function () {
-      playTone(130, 0.24, 'sawtooth', 0.16, 0);
-      playTone(85, 0.3, 'triangle', 0.16, 0.08);
+      playTone(130, 0.22, 'sawtooth', 0.15, 0);
+      playTone(85, 0.28, 'triangle', 0.15, 0.07);
     },
     clear: function (tier) {
       const chords = [
@@ -632,22 +647,21 @@
       ];
       const notes = chords[Math.min(tier, chords.length - 1)];
       notes.forEach(function (f, i) {
-        playTone(f, 0.18 + i * 0.03, i === 0 ? 'triangle' : 'sine', 0.13, i * 0.055);
+        playTone(f, 0.17 + i * 0.03, i === 0 ? 'triangle' : 'sine', 0.12, i * 0.05);
       });
     },
     win: function () {
       [523, 659, 784, 1046].forEach(function (f, i) {
-        playTone(f, 0.18, 'triangle', 0.13, i * 0.09);
+        playTone(f, 0.16, 'triangle', 0.12, i * 0.085);
       });
     },
     gameover: function () {
-      playTone(310, 0.18, 'sawtooth', 0.09, 0);
-      playTone(230, 0.22, 'sawtooth', 0.09, 0.16);
-      playTone(165, 0.35, 'sawtooth', 0.09, 0.34);
+      playTone(310, 0.16, 'sawtooth', 0.09, 0);
+      playTone(230, 0.2, 'sawtooth', 0.09, 0.15);
+      playTone(165, 0.32, 'sawtooth', 0.09, 0.32);
     }
   };
 
-  /* Ovozli tabrik (GREAT!, EXCELLENT!, AMAZING!, UNBELIEVABLE!) */
   let cachedEnVoice = null;
   function pickEnglishVoice() {
     if (!('speechSynthesis' in window)) return null;
@@ -669,33 +683,35 @@
     if (masterMuted || !text) return;
     if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') return;
 
-    try {
-      window.speechSynthesis.cancel();
-      const utter = new window.SpeechSynthesisUtterance(text);
-      const voice = cachedEnVoice || pickEnglishVoice();
-      if (voice) utter.voice = voice;
-      utter.lang = 'en-US';
-      utter.rate = 1.06;
-      utter.pitch = 1.15;
-      utter.volume = 1.0;
+    setTimeout(function () {
+      if (masterMuted) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new window.SpeechSynthesisUtterance(text);
+        const voice = cachedEnVoice || pickEnglishVoice();
+        if (voice) utter.voice = voice;
+        utter.lang = 'en-US';
+        utter.rate = 1.06;
+        utter.pitch = 1.15;
+        utter.volume = 1.0;
 
-      // Ovoz chiqayotganda fon musiqasini qisqa pasaytirib turish
-      musicState.voiceDucked = true;
-      applyMusicVolume();
-
-      const restoreDuck = function () {
-        if (voiceDuckTimer) { clearTimeout(voiceDuckTimer); voiceDuckTimer = null; }
-        musicState.voiceDucked = false;
+        musicState.voiceDucked = true;
         applyMusicVolume();
-      };
 
-      utter.onend = restoreDuck;
-      utter.onerror = restoreDuck;
-      if (voiceDuckTimer) clearTimeout(voiceDuckTimer);
-      voiceDuckTimer = setTimeout(restoreDuck, 1500);
+        const restoreDuck = function () {
+          if (voiceDuckTimer) { clearTimeout(voiceDuckTimer); voiceDuckTimer = null; }
+          musicState.voiceDucked = false;
+          applyMusicVolume();
+        };
 
-      window.speechSynthesis.speak(utter);
-    } catch (_) {}
+        utter.onend = restoreDuck;
+        utter.onerror = restoreDuck;
+        if (voiceDuckTimer) clearTimeout(voiceDuckTimer);
+        voiceDuckTimer = setTimeout(restoreDuck, 1400);
+
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
+    }, 45);
   }
 
   function getClearCallout(linesCleared, combo) {
@@ -841,14 +857,8 @@
       const hasExt = ALLOWED_EXTS.some(function (ext) { return lower.endsWith(ext); });
       const hasMime = ALLOWED_MIMES.indexOf(file.type) !== -1;
 
-      if (!hasExt || !hasMime) {
-        errors.push(file.name + ': ruxsat etilmagan format');
-        continue;
-      }
-      if (file.size > MAX_AUDIO_BYTES) {
-        errors.push(file.name + ': 25 MB dan katta');
-        continue;
-      }
+      if (!hasExt || !hasMime) { errors.push(file.name + ': ruxsat etilmagan format'); continue; }
+      if (file.size > MAX_AUDIO_BYTES) { errors.push(file.name + ': 25 MB dan katta'); continue; }
 
       musicState.tracks.push({
         id: 'user-' + Date.now() + '-' + i,
@@ -893,7 +903,7 @@
   });
 
   /* =========================================================
-     7. O'YIN HOLATI VA DOM BOG'LASH
+     7. O'YIN HOLATI VA DOM
      ========================================================= */
   const state = {
     mode: 'classic',
@@ -1012,20 +1022,19 @@
       for (let c = 0; c < GRID_SIZE; c++) {
         const cell = cellNodes[r][c];
         const data = state.board[r][c];
-        cell.classList.remove('preview-valid', 'preview-clear', 'preview-bomb', 'clearing', 'diamond-cell');
+        cell.className = 'cell';
         if (data) {
           cell.classList.add('filled');
           cell.style.backgroundColor = colorFromIdx(data.colorIdx);
           if (data.diamond) {
             cell.classList.add('diamond-cell');
             cell.textContent = '💎';
-          } else {
+          } else if (cell.textContent !== '') {
             cell.textContent = '';
           }
         } else {
-          cell.classList.remove('filled');
           cell.style.backgroundColor = '';
-          cell.textContent = '';
+          if (cell.textContent !== '') cell.textContent = '';
         }
       }
     }
@@ -1112,7 +1121,6 @@
       wordEl.textContent = mainWord;
       box.appendChild(wordEl);
     }
-
     if (subText) {
       const subEl = document.createElement('div');
       subEl.className = 'callout-sub';
@@ -1124,7 +1132,7 @@
     els.toastLayer.appendChild(box);
     setTimeout(function () {
       if (box.parentNode) box.parentNode.removeChild(box);
-    }, 1160);
+    }, 1020);
   }
 
   function updateMusicUI() {
@@ -1168,7 +1176,7 @@
   }
 
   /* =========================================================
-     8. DO'KON VA KUNDALIK VAZIFALAR
+     8. DO'KON VA VAZIFALAR
      ========================================================= */
   function updateQuestBadge() {
     ensureDailyQuestsFresh();
@@ -1190,7 +1198,6 @@
     if (currentScore > profile.quests[2].progress) {
       profile.quests[2].progress = Math.min(QUEST_TEMPLATES[2].target, currentScore);
     }
-    updateQuestBadge();
   }
 
   function renderShopModal() {
@@ -1234,21 +1241,21 @@
         actionBtn.disabled = true;
       } else if (unlocked) {
         actionBtn.textContent = 'Tanlash';
-        actionBtn.addEventListener('click', async function () {
+        actionBtn.addEventListener('click', function () {
           applyTheme(t.id);
-          await saveProfile();
+          scheduleSaveProfile();
           renderShopModal();
         });
       } else {
         actionBtn.textContent = t.price + ' 🪙';
         actionBtn.disabled = profile.coins < t.price;
-        actionBtn.addEventListener('click', async function () {
+        actionBtn.addEventListener('click', function () {
           if (profile.coins < t.price) return;
           profile.coins -= t.price;
           profile.unlockedThemes.push(t.id);
           applyTheme(t.id);
           SFX.win();
-          await saveProfile();
+          scheduleSaveProfile();
           updateScoreUI();
           renderShopModal();
         });
@@ -1293,11 +1300,11 @@
         btn.disabled = true;
       } else if (qState.progress >= tpl.target) {
         btn.textContent = '+' + tpl.reward + ' 🪙';
-        btn.addEventListener('click', async function () {
+        btn.addEventListener('click', function () {
           qState.claimed = true;
           profile.coins += tpl.reward;
           SFX.win();
-          await saveProfile();
+          scheduleSaveProfile();
           updateScoreUI();
           renderQuestsModal();
         });
@@ -1321,8 +1328,10 @@
   }
 
   /* =========================================================
-     9. KUCHAYTIRGICHLAR (ROTATE, SHUFFLE, BOMB)
+     9. KUCHAYTIRGICHLAR
      ========================================================= */
+  let bombPreviewCells = [];
+
   function setActiveTool(toolName) {
     state.activeTool = state.activeTool === toolName ? null : toolName;
     els.btnToolRotate.classList.toggle('active', state.activeTool === 'rotate');
@@ -1343,11 +1352,10 @@
   }
 
   function clearBombPreview() {
-    for (let r = 0; r < GRID_SIZE; r++) {
-      for (let c = 0; c < GRID_SIZE; c++) {
-        cellNodes[r][c].classList.remove('preview-bomb');
-      }
+    for (let i = 0; i < bombPreviewCells.length; i++) {
+      bombPreviewCells[i].classList.remove('preview-bomb');
     }
+    bombPreviewCells.length = 0;
   }
 
   function onBoardCellHover(e) {
@@ -1359,13 +1367,15 @@
       for (let dc = -1; dc <= 1; dc++) {
         const rr = r + dr, cc = c + dc;
         if (rr >= 0 && rr < GRID_SIZE && cc >= 0 && cc < GRID_SIZE) {
-          cellNodes[rr][cc].classList.add('preview-bomb');
+          const cell = cellNodes[rr][cc];
+          cell.classList.add('preview-bomb');
+          bombPreviewCells.push(cell);
         }
       }
     }
   }
 
-  async function onBoardCellClick(e) {
+  function onBoardCellClick(e) {
     if (state.activeTool !== 'bomb' || state.gameOver) return;
     if (profile.coins < TOOL_COSTS.bomb) {
       showCallout(null, '40 🪙 kerak!', 0);
@@ -1382,14 +1392,10 @@
     profile.coins -= TOOL_COSTS.bomb;
     state.score += res.pointsGained;
     state.moveLog.push(move);
-    await appendMoveHash(move);
-    await saveProfile();
 
     SFX.bomb();
     triggerShake(true);
-    res.clearedCells.forEach(function (cl) {
-      spawnCellParticles(cl.r, cl.c, colorFromIdx(cl.colorIdx), 8);
-    });
+    spawnClearedParticles(res.clearedCells, 5);
 
     setActiveTool(null);
     renderBoard();
@@ -1397,10 +1403,13 @@
     updateModeInfoUI();
     showCallout('BOOM!', '3x3 tozalandi', 3);
     speakCallout('Boom!');
-    await checkLevelVictory();
+
+    queueMoveHash(move, state.score, state.moveLog.length);
+    scheduleSaveProfile();
+    checkLevelVictory();
   }
 
-  async function triggerShuffleTool() {
+  function triggerShuffleTool() {
     if (state.gameOver) return;
     setActiveTool(null);
     if (profile.coins < TOOL_COSTS.shuffle) {
@@ -1413,23 +1422,19 @@
 
     profile.coins -= TOOL_COSTS.shuffle;
     state.moveLog.push(move);
-    await appendMoveHash(move);
-    await saveProfile();
 
     SFX.tool();
     renderTray();
     updateScoreUI();
     showCallout(null, '🎲 Yangi bloklar!', 0);
+
+    queueMoveHash(move, state.score, state.moveLog.length);
+    scheduleSaveProfile();
   }
 
   /* =========================================================
-     10. SEANS BOSHLASH, BLITZ TAYMER VA YASHIRIN HASH-CHAIN
+     10. SEANS VA TAYMER
      ========================================================= */
-  async function appendMoveHash(move) {
-    const payload = state.chainHash + '|' + state.moveLog.length + '|' + JSON.stringify(move) + '|' + state.score;
-    state.chainHash = await sha256Hex(payload);
-  }
-
   function stopBlitzTimer() {
     if (state.blitzTimerId !== null) {
       clearInterval(state.blitzTimerId);
@@ -1455,10 +1460,10 @@
         stopBlitzTimer();
         triggerGameOver('⏱️ Vaqt tugadi!');
       }
-    }, 150);
+    }, 200);
   }
 
-  async function startNewGame(keepLevel) {
+  function startNewGame(keepLevel) {
     stopBlitzTimer();
     setActiveTool(null);
     closeModal(els.modalGameOver);
@@ -1479,7 +1484,11 @@
     state.reviveUsed = false;
     state.gameOver = false;
     state.moveLog = [];
-    state.chainHash = await sha256Hex('GENESIS|' + state.mode + '|' + state.level + '|' + state.seed);
+    state.chainHash = 'GENESIS';
+
+    sha256Hex('GENESIS|' + state.mode + '|' + state.level + '|' + state.seed).then(function (h) {
+      state.chainHash = h;
+    });
 
     if (state.mode === 'blitz') startBlitzTimer();
 
@@ -1490,7 +1499,7 @@
     syncCanvasSize();
   }
 
-  async function checkLevelVictory() {
+  function checkLevelVictory() {
     if (state.mode !== 'levels' || state.gameOver) return false;
     if (state.diamondsCollected >= state.diamondsTarget) {
       state.gameOver = true;
@@ -1501,7 +1510,7 @@
       if (state.score > (profile.best.levels || 0)) {
         profile.best.levels = state.score;
       }
-      await saveProfile();
+      scheduleSaveProfile();
       updateScoreUI();
 
       SFX.win();
@@ -1527,32 +1536,36 @@
   }
 
   /* =========================================================
-     11. DRAG & DROP
+     11. ULTRA-SILLIQ DRAG & DROP (rAF + KESH + DIRTY CELLS)
      ========================================================= */
   const drag = {
     active: false,
     slotIndex: -1,
     pointerId: null,
     offsetY: 0,
-    lastRow: -1,
-    lastCol: -1
+    lastRow: -99,
+    lastCol: -99,
+    clientX: 0,
+    clientY: 0,
+    rafPending: false,
+    boardLeft: 0,
+    boardTop: 0,
+    step: 45,
+    ghostHalfW: 0,
+    ghostHalfH: 0
   };
 
-  function getBoardMetrics() {
-    const rect = els.board.getBoundingClientRect();
-    const gap = 5;
-    const cellSize = (rect.width - gap * (GRID_SIZE - 1)) / GRID_SIZE;
-    return { rect: rect, gap: gap, cellSize: cellSize };
-  }
+  let previewedCells = [];
 
   function clearBoardPreview() {
-    for (let r = 0; r < GRID_SIZE; r++) {
-      for (let c = 0; c < GRID_SIZE; c++) {
-        const cell = cellNodes[r][c];
-        cell.classList.remove('preview-valid', 'preview-clear');
-        if (state.board[r][c] === null) cell.style.backgroundColor = '';
+    for (let i = 0; i < previewedCells.length; i++) {
+      const item = previewedCells[i];
+      item.node.classList.remove('preview-valid', 'preview-clear');
+      if (state.board[item.r][item.c] === null) {
+        item.node.style.backgroundColor = '';
       }
     }
+    previewedCells.length = 0;
   }
 
   function showBoardPreview(shape, colorIdx, row, col) {
@@ -1560,53 +1573,58 @@
     if (!canPlace(state.board, shape, row, col)) return false;
 
     const color = colorFromIdx(colorIdx);
-    const tempFilled = function (rr, cc) {
-      if (state.board[rr][cc] !== null) return true;
-      const sr = rr - row, sc = cc - col;
-      if (sr >= 0 && sr < shape.length && sc >= 0 && sc < shape[0].length) {
-        return Boolean(shape[sr][sc]);
+    const touched = new Set();
+
+    function markCell(r, c, cls, setBg) {
+      const key = r * 8 + c;
+      const node = cellNodes[r][c];
+      node.classList.add(cls);
+      if (setBg) node.style.backgroundColor = color;
+      if (!touched.has(key)) {
+        touched.add(key);
+        previewedCells.push({ r: r, c: c, node: node });
       }
-      return false;
-    };
+    }
 
     for (let r = 0; r < shape.length; r++) {
       for (let c = 0; c < shape[r].length; c++) {
-        if (shape[r][c]) {
-          const cell = cellNodes[row + r][col + c];
-          cell.classList.add('preview-valid');
-          cell.style.backgroundColor = color;
-        }
+        if (shape[r][c]) markCell(row + r, col + c, 'preview-valid', true);
       }
     }
+
+    const tempFilled = function (rr, cc) {
+      if (state.board[rr][cc] !== null) return true;
+      const sr = rr - row, sc = cc - col;
+      return sr >= 0 && sr < shape.length && sc >= 0 && sc < shape[0].length && Boolean(shape[sr][sc]);
+    };
 
     for (let r = 0; r < GRID_SIZE; r++) {
       let full = true;
       for (let c = 0; c < GRID_SIZE; c++) if (!tempFilled(r, c)) { full = false; break; }
-      if (full) for (let c = 0; c < GRID_SIZE; c++) cellNodes[r][c].classList.add('preview-clear');
+      if (full) for (let c = 0; c < GRID_SIZE; c++) markCell(r, c, 'preview-clear', false);
     }
 
     for (let c = 0; c < GRID_SIZE; c++) {
       let full = true;
       for (let r = 0; r < GRID_SIZE; r++) if (!tempFilled(r, c)) { full = false; break; }
-      if (full) for (let r = 0; r < GRID_SIZE; r++) cellNodes[r][c].classList.add('preview-clear');
+      if (full) for (let r = 0; r < GRID_SIZE; r++) markCell(r, c, 'preview-clear', false);
     }
     return true;
   }
 
-  function positionGhost(clientX, clientY) {
+  function updateDragFrame() {
+    drag.rafPending = false;
+    if (!drag.active) return;
+
     const item = state.tray[drag.slotIndex];
     if (!item) return;
-    const m = getBoardMetrics();
-    const ghostW = item.shape[0].length * m.cellSize + (item.shape[0].length - 1) * 3;
-    const ghostH = item.shape.length * m.cellSize + (item.shape.length - 1) * 3;
-    const left = clientX - ghostW / 2;
-    const top = clientY - ghostH / 2 - drag.offsetY;
 
-    els.dragGhost.style.transform = 'translate3d(' + left + 'px, ' + top + 'px, 0)';
+    const left = drag.clientX - drag.ghostHalfW;
+    const top = drag.clientY - drag.ghostHalfH - drag.offsetY;
+    els.dragGhost.style.transform = 'translate3d(' + Math.round(left) + 'px,' + Math.round(top) + 'px,0)';
 
-    const step = m.cellSize + m.gap;
-    const col = Math.round((left - m.rect.left) / step);
-    const row = Math.round((top - m.rect.top) / step);
+    const col = Math.round((left - drag.boardLeft) / drag.step);
+    const row = Math.round((top - drag.boardTop) / drag.step);
 
     if (row !== drag.lastRow || col !== drag.lastCol) {
       drag.lastRow = row;
@@ -1615,7 +1633,7 @@
     }
   }
 
-  async function onSlotPointerDown(e) {
+  function onSlotPointerDown(e) {
     if (state.gameOver || drag.active) return;
     const slotEl = e.currentTarget;
     const slotIdx = Number(slotEl.dataset.slot);
@@ -1636,12 +1654,12 @@
       if (res.ok) {
         profile.coins -= TOOL_COSTS.rotate;
         state.moveLog.push(move);
-        await appendMoveHash(move);
-        await saveProfile();
         SFX.tool();
         setActiveTool(null);
         updateScoreUI();
         showCallout(null, '🔄 Blok burildi!', 0);
+        queueMoveHash(move, state.score, state.moveLog.length);
+        scheduleSaveProfile();
       }
       return;
     }
@@ -1649,20 +1667,35 @@
     if (state.activeTool === 'bomb') setActiveTool(null);
 
     SFX.pick();
-    const m = getBoardMetrics();
+
+    // O'lchamlarni FAQAT 1 MARTA hisoblaymiz (pointermove ichida emas!)
+    const rect = els.board.getBoundingClientRect();
+    const gap = 5;
+    const cellSize = (rect.width - gap * (GRID_SIZE - 1)) / GRID_SIZE;
+    const cols = item.shape[0].length;
+    const rows = item.shape.length;
+
     drag.active = true;
     drag.slotIndex = slotIdx;
     drag.pointerId = e.pointerId;
     drag.offsetY = e.pointerType === 'touch' ? 68 : 10;
+    drag.boardLeft = rect.left;
+    drag.boardTop = rect.top;
+    drag.step = cellSize + gap;
+    drag.ghostHalfW = (cols * cellSize + (cols - 1) * 3) * 0.5;
+    drag.ghostHalfH = (rows * cellSize + (rows - 1) * 3) * 0.5;
     drag.lastRow = -99;
     drag.lastCol = -99;
+    drag.clientX = e.clientX;
+    drag.clientY = e.clientY;
+    drag.rafPending = false;
 
     slotEl.classList.add('dragging');
     els.dragGhost.textContent = '';
-    els.dragGhost.appendChild(buildPieceElement(item.shape, item.colorIdx, Math.floor(m.cellSize)));
+    els.dragGhost.appendChild(buildPieceElement(item.shape, item.colorIdx, Math.floor(cellSize)));
     els.dragGhost.style.display = 'block';
 
-    positionGhost(e.clientX, e.clientY);
+    updateDragFrame();
     window.addEventListener('pointermove', onPointerMove, { passive: false });
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerUp);
@@ -1671,19 +1704,28 @@
   function onPointerMove(e) {
     if (!drag.active || e.pointerId !== drag.pointerId) return;
     e.preventDefault();
-    positionGhost(e.clientX, e.clientY);
+    drag.clientX = e.clientX;
+    drag.clientY = e.clientY;
+    if (!drag.rafPending) {
+      drag.rafPending = true;
+      requestAnimationFrame(updateDragFrame);
+    }
   }
 
-  async function onPointerUp(e) {
+  function onPointerUp(e) {
     if (!drag.active || e.pointerId !== drag.pointerId) return;
 
+    // Oxirgi aniq koordinatani hisoblab olamiz
+    const left = e.clientX - drag.ghostHalfW;
+    const top = e.clientY - drag.ghostHalfH - drag.offsetY;
+    const col = Math.round((left - drag.boardLeft) / drag.step);
+    const row = Math.round((top - drag.boardTop) / drag.step);
     const slotIdx = drag.slotIndex;
-    const row = drag.lastRow;
-    const col = drag.lastCol;
 
     drag.active = false;
     drag.slotIndex = -1;
     drag.pointerId = null;
+    drag.rafPending = false;
 
     els.dragGhost.style.display = 'none';
     els.dragGhost.textContent = '';
@@ -1702,11 +1744,10 @@
     }
 
     state.moveLog.push(move);
-    await appendMoveHash(move);
 
     let coinsEarned = 0;
     if (res.linesCleared > 0) {
-      coinsEarned += res.linesCleared * 2 + (state.combo >= 2 ? 4 : 0) + res.diamondsFound * 5;
+      coinsEarned = res.linesCleared * 2 + (state.combo >= 2 ? 4 : 0) + res.diamondsFound * 5;
       profile.coins += coinsEarned;
       state.sessionCoins += coinsEarned;
 
@@ -1716,52 +1757,47 @@
 
       const callout = getClearCallout(res.linesCleared, state.combo);
       SFX.clear(callout.tier);
+      if (callout.tier >= 1) triggerShake(callout.heavy);
 
-      if (callout.tier >= 1) {
-        triggerShake(callout.heavy);
-      }
-
-      const particleCount = callout.tier >= 2 ? 9 : 6;
-      res.clearedCells.forEach(function (cl) {
-        spawnCellParticles(cl.r, cl.c, colorFromIdx(cl.colorIdx), particleCount);
-      });
+      spawnClearedParticles(res.clearedCells, callout.tier >= 2 ? 5 : 4);
 
       const subParts = ['+' + res.pointsGained];
       if (state.combo >= 2) subParts.push('KOMBO ' + state.combo + 'x 🔥');
       if (coinsEarned > 0) subParts.push('+' + coinsEarned + ' 🪙');
 
-      showCallout(callout.word || ('+' + res.pointsGained), callout.word ? subParts.join(' • ') : ('+' + coinsEarned + ' 🪙'), callout.tier);
+      showCallout(
+        callout.word || ('+' + res.pointsGained),
+        callout.word ? subParts.join(' • ') : ('+' + coinsEarned + ' 🪙'),
+        callout.tier
+      );
       if (callout.voice) speakCallout(callout.voice);
     } else {
       SFX.place();
     }
 
     recordQuestProgress(res.linesCleared, state.combo, state.score);
-
     if (state.score > (profile.best[state.mode] || 0)) {
       profile.best[state.mode] = state.score;
     }
-    await saveProfile();
 
+    // 1. Ekranni DARHOL yangilaymiz (0ms kutish)
     renderBoard();
-    if (res.clearedCells.length > 0) {
-      res.clearedCells.forEach(function (cl) {
-        cellNodes[cl.r][cl.c].classList.add('clearing');
-      });
-      setTimeout(renderBoard, 250);
-    }
     renderTray();
     updateScoreUI();
     updateModeInfoUI();
 
-    const won = await checkLevelVictory();
+    // 2. Kripto hash va saqlashni orqa fonda bajaramiz
+    queueMoveHash(move, state.score, state.moveLog.length);
+    scheduleSaveProfile();
+
+    const won = checkLevelVictory();
     if (!won && !hasAnyValidMove(state.board, state.tray)) {
       triggerGameOver();
     }
   }
 
   /* =========================================================
-     12. MONOTONIK REKLAMA VA REVIVE
+     12. REKLAMA VA REVIVE
      ========================================================= */
   let adInterval = null;
   let adStartMono = 0;
@@ -1791,10 +1827,10 @@
         els.btnAdClaim.disabled = false;
         els.btnAdClaim.textContent = '✅ 3x3 ni tozalab davom etish';
       }
-    }, 120);
+    }, 150);
   }
 
-  async function claimAdRevive() {
+  function claimAdRevive() {
     if (performance.now() - adStartMono < AD_DURATION_MS) return;
     closeModal(els.modalAd);
     musicState.adDucked = false;
@@ -1805,22 +1841,20 @@
     if (res.ok) {
       state.gameOver = false;
       state.moveLog.push(move);
-      await appendMoveHash(move);
       SFX.tool();
       triggerShake(false);
-      res.clearedCells.forEach(function (cl) {
-        spawnCellParticles(cl.r, cl.c, colorFromIdx(cl.colorIdx), 7);
-      });
+      spawnClearedParticles(res.clearedCells, 5);
       renderBoard();
       renderTray();
       updateModeInfoUI();
       showCallout('DAVOM ETAMIZ!', '3x3 tozalandi', 1);
-      await checkLevelVictory();
+      queueMoveHash(move, state.score, state.moveLog.length);
+      checkLevelVictory();
     }
   }
 
   /* =========================================================
-     13. HODISALARNI ULASH VA ISHGA TUSHIRISH
+     13. HODISALAR VA START
      ========================================================= */
   els.modeTabs.addEventListener('click', function (e) {
     const btn = e.target.closest('.mode-tab');
@@ -1865,7 +1899,7 @@
   });
   els.btnCloseQuests.addEventListener('click', function () { closeModal(els.modalQuests); });
 
-  els.btnClaimDaily.addEventListener('click', async function () {
+  els.btnClaimDaily.addEventListener('click', function () {
     const today = getTodayKey();
     if (profile.dailyClaimDate === today) return;
     profile.dailyStreak = Math.min(profile.dailyStreak + 1, 7);
@@ -1873,7 +1907,7 @@
     profile.dailyClaimDate = today;
     profile.coins += reward;
     SFX.win();
-    await saveProfile();
+    scheduleSaveProfile();
     updateScoreUI();
     renderQuestsModal();
     showCallout('BONUS!', '+' + reward + ' 🪙 olindi', 2);
@@ -1913,6 +1947,6 @@
   updateMusicUI();
   loadProfile().then(function () {
     updateQuestBadge();
-    return startNewGame(false);
+    startNewGame(false);
   });
 })();
