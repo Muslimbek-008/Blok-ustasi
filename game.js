@@ -7,7 +7,7 @@
   const GRID_SIZE = 8;
   const PROFILE_KEY = 'blok_ustasi_pro_profile_v1';
   const SIGN_SALT = 'BU-PRO-2026-SEC-SALT-v1';
-  const ADSGRAM_BLOCK_ID = '63275';
+  const ADSGRAM_BLOCK_ID = '68178';
   const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
   const BLITZ_DURATION_MS = 120000;
   const BLITZ_LINE_BONUS_MS = 2000;
