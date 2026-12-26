@@ -306,7 +306,7 @@
     gameplayActive: false,
 
     async init() {
-      // 1. Telegram Mini App ulash
+     // 1. Telegram Mini App ulash
       const tg = window.Telegram && window.Telegram.WebApp;
       if (tg) {
         this.tg = tg;
@@ -314,15 +314,26 @@
         try {
           tg.ready();
           tg.expand();
+          if (typeof tg.requestFullscreen === 'function') {
+            tg.requestFullscreen();
+          }
           if (typeof tg.disableVerticalSwipes === 'function') {
             tg.disableVerticalSwipes();
+          }
+          if (typeof tg.setHeaderColor === 'function') {
+            tg.setHeaderColor('#0b1021');
+          }
+          if (typeof tg.setBackgroundColor === 'function') {
+            tg.setBackgroundColor('#0b1021');
+          }
+          if (typeof tg.setBottomBarColor === 'function') {
+            tg.setBottomBarColor('#0b1021');
           }
           if (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) {
             currentLang = detectLang(tg.initDataUnsafe.user.language_code);
           }
         } catch (_) {}
       }
-
       // 2. Adsgram SDK ulash (Block ID: 63270)
       if (window.Adsgram) {
         try {

@@ -114,7 +114,7 @@
 }
 
 /* =========================================================
-   ASOSIY TUZILISH (YENGIL VA TEZKOR)
+   ASOSIY TUZILISH (TELEGRAM MINI APP + FULLSCREEN MOS)
    ========================================================= */
 * {
   box-sizing: border-box;
@@ -124,24 +124,38 @@
   user-select: none;
 }
 
+html,
+body {
+  width: 100%;
+  height: 100%;
+  height: var(--tg-viewport-stable-height, 100dvh);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
   color: var(--text);
-  min-height: 100vh;
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 10px;
-  overflow-x: hidden;
+  padding-top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px) + 6px);
+  padding-bottom: calc(var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px) + 6px);
+  padding-left: calc(var(--tg-safe-area-inset-left, 0px) + 8px);
+  padding-right: calc(var(--tg-safe-area-inset-right, 0px) + 8px);
 }
 
 .app {
   width: 100%;
-  max-width: 460px;
+  max-width: 440px;
+  height: 100%;
+  max-height: 780px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  justify-content: center;
+  gap: 6px;
+  overflow: hidden;
 }
 
 .hidden {
@@ -156,18 +170,19 @@ body {
    YUQORI PANEL VA TUGMALAR
    ========================================================= */
 .topbar {
+  flex-shrink: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 9px 11px;
+  padding: 7px 10px;
 }
 
 .brand-title {
-  font-size: 1.04rem;
+  font-size: 0.98rem;
   font-weight: 900;
   letter-spacing: 0.4px;
   color: var(--accent);
@@ -177,7 +192,7 @@ body {
 }
 
 .pro-tag {
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   padding: 2px 6px;
   border-radius: 999px;
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
@@ -186,14 +201,14 @@ body {
 }
 
 .brand-sub {
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   color: var(--muted);
-  margin-top: 2px;
+  margin-top: 1px;
 }
 
 .top-actions {
   display: flex;
-  gap: 6px;
+  gap: 5px;
   align-items: center;
 }
 
@@ -203,8 +218,8 @@ body {
   background: var(--btn-bg);
   color: var(--text);
   border-radius: 10px;
-  padding: 7px 10px;
-  font-size: 0.84rem;
+  padding: 6px 9px;
+  font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
@@ -228,8 +243,8 @@ body {
 }
 
 .btn-sm {
-  padding: 5px 9px;
-  font-size: 0.76rem;
+  padding: 5px 8px;
+  font-size: 0.74rem;
 }
 
 .btn-accent {
@@ -253,22 +268,23 @@ body {
    REJIM TABLARI VA STATISTIKA
    ========================================================= */
 .mode-tabs {
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: 5px;
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 5px;
+  padding: 4px;
 }
 
 .mode-tab {
   border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
-  border-radius: 10px;
-  padding: 7px 6px;
-  font-size: 0.76rem;
+  border-radius: 9px;
+  padding: 6px 4px;
+  font-size: 0.74rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -280,30 +296,31 @@ body {
 }
 
 .scores {
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  gap: 5px;
 }
 
 .stat-card {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 7px 6px;
+  border-radius: 11px;
+  padding: 5px 4px;
   text-align: center;
 }
 
 .stat-label {
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.4px;
 }
 
 .stat-val {
-  font-size: 1.08rem;
+  font-size: 1rem;
   font-weight: 800;
-  margin-top: 2px;
+  margin-top: 1px;
   color: var(--text);
 }
 
@@ -316,14 +333,15 @@ body {
 }
 
 .mode-info {
+  flex-shrink: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
   background: var(--panel);
   border: 1px solid var(--accent);
-  border-radius: 12px;
-  padding: 7px 12px;
-  font-size: 0.82rem;
+  border-radius: 11px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
 }
 
 .mode-info.urgent {
@@ -335,14 +353,15 @@ body {
    MUSIQA SATRI
    ========================================================= */
 .music-bar {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 6px 10px;
+  border-radius: 11px;
+  padding: 5px 9px;
 }
 
 .music-info {
@@ -366,7 +385,7 @@ body {
 }
 
 .music-name {
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -381,28 +400,36 @@ body {
 }
 
 .icon-btn {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--btn-bg);
   color: var(--text);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   cursor: pointer;
   display: grid;
   place-items: center;
 }
 
 /* =========================================================
-   O'YIN TAXTASI (GPU OPTIMIZATSIYA)
+   O'YIN TAXTASI (EKRANGA AVTOMATIK MOSLASHADI)
    ========================================================= */
 .board-wrap {
   position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-height: 440px;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 9px;
-  contain: layout style;
+  border-radius: 15px;
+  padding: 7px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  container-type: size;
+  overflow: hidden;
 }
 
 .board-wrap.shake {
@@ -431,9 +458,10 @@ body {
 .board {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
   gap: 5px;
-  width: 100%;
-  aspect-ratio: 1 / 1;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
   touch-action: none;
   contain: layout style paint;
 }
@@ -445,12 +473,12 @@ body {
 .cell {
   background: var(--cell-empty);
   border: 1px solid var(--cell-border);
-  border-radius: 7px;
+  border-radius: 6px;
   position: relative;
   display: flex;
   justify-content: center;
   align-items: center;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   contain: layout style paint;
 }
 
@@ -518,7 +546,7 @@ body {
 }
 
 .callout-word {
-  font-size: 2.05rem;
+  font-size: 2rem;
   font-weight: 900;
   letter-spacing: 1.2px;
   text-transform: uppercase;
@@ -526,14 +554,14 @@ body {
   text-shadow: 0 3px 10px rgba(0, 0, 0, 0.8);
 }
 
-.callout-word.tier-0 { font-size: 1.4rem; color: var(--accent); }
+.callout-word.tier-0 { font-size: 1.35rem; color: var(--accent); }
 .callout-word.tier-1 { color: #00f5d4; }
-.callout-word.tier-2 { font-size: 2.25rem; color: #ffd166; }
-.callout-word.tier-3 { font-size: 2.35rem; color: #ff6b35; }
-.callout-word.tier-4 { font-size: 2.2rem; color: #ff4d8d; }
+.callout-word.tier-2 { font-size: 2.15rem; color: #ffd166; }
+.callout-word.tier-3 { font-size: 2.25rem; color: #ff6b35; }
+.callout-word.tier-4 { font-size: 2.1rem; color: #ff4d8d; }
 
 .callout-sub {
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 800;
   color: #ffffff;
   background: rgba(6, 12, 26, 0.85);
@@ -553,21 +581,22 @@ body {
    KUCHAYTIRGICHLAR (POWER-UPS)
    ========================================================= */
 .powerups {
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
+  gap: 6px;
 }
 
 .power-btn {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 7px 6px;
+  border-radius: 11px;
+  padding: 5px 4px;
   color: var(--text);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   cursor: pointer;
 }
 
@@ -576,46 +605,49 @@ body {
   background: rgba(255, 190, 11, 0.18);
 }
 
-.power-icon { font-size: 1.05rem; }
-.power-name { font-size: 0.72rem; font-weight: 700; }
-.power-cost { font-size: 0.68rem; font-weight: 800; color: var(--gold); }
+.power-icon { font-size: 0.96rem; line-height: 1.1; }
+.power-name { font-size: 0.69rem; font-weight: 700; }
+.power-cost { font-size: 0.66rem; font-weight: 800; color: var(--gold); }
 
 .tool-hint {
+  flex-shrink: 0;
   text-align: center;
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   font-weight: 700;
   color: var(--warn);
   background: rgba(255, 190, 11, 0.14);
   border: 1px solid rgba(255, 190, 11, 0.4);
-  border-radius: 10px;
-  padding: 6px 10px;
+  border-radius: 9px;
+  padding: 4px 8px;
 }
 
 /* =========================================================
    LAGAN (TRAY) VA SUDRASH
    ========================================================= */
 .tray {
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  gap: 7px;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 9px;
-  min-height: 104px;
+  border-radius: 15px;
+  padding: 7px;
+  min-height: 94px;
   touch-action: none;
 }
 
 .slot {
   background: var(--slot-bg);
   border: 1px dashed var(--border);
-  border-radius: 12px;
+  border-radius: 11px;
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 86px;
+  min-height: 80px;
   cursor: grab;
   touch-action: none;
+  overflow: hidden;
 }
 
 .slot.rotate-target:not(.empty) {
@@ -655,6 +687,24 @@ body {
   display: none;
   will-change: transform;
   contain: layout style;
+}
+
+/* =========================================================
+   PAST BALANDLIKLI EKRANLAR (TELEGRAM DESKTOP / KICHIK TELEFON)
+   ========================================================= */
+@media (max-height: 700px) {
+  .app { gap: 4px; }
+  .topbar { padding: 5px 8px; }
+  .brand-sub { display: none; }
+  .btn { padding: 5px 7px; font-size: 0.78rem; }
+  .mode-tab { padding: 5px 4px; font-size: 0.71rem; }
+  .stat-card { padding: 4px; }
+  .stat-val { font-size: 0.92rem; }
+  .music-bar { padding: 4px 8px; }
+  .power-btn { padding: 4px; }
+  .tray { padding: 5px; min-height: 78px; }
+  .slot { min-height: 66px; }
+  .slot .piece-grid { transform: scale(0.82); }
 }
 
 /* =========================================================
