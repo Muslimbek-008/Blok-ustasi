@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; media-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none';" />
   <title>Blok Ustasi PRO</title>
+  <!-- Telegram Mini App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Adsgram SDK -->
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -12,42 +15,43 @@
     <!-- Yuqori panel -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-title">BLOK USTASI <span class="pro-tag">PRO</span></div>
-        <div class="brand-sub">Mantiqiy blok o'yini</div>
+        <div class="brand-title"><span data-i18n="title">BLOK USTASI</span> <span class="pro-tag">PRO</span></div>
+        <div class="brand-sub" data-i18n="subtitle">Mantiqiy blok o'yini</div>
       </div>
       <div class="top-actions">
-        <button class="btn" id="btnQuests" type="button" title="Kundalik vazifalar">
+        <button class="btn btn-sm" id="btnLang" type="button" title="Til">UZ</button>
+        <button class="btn" id="btnQuests" type="button" title="Vazifalar">
           🎁 <span class="badge-dot hidden" id="questBadge"></span>
         </button>
-        <button class="btn" id="btnShop" type="button" title="Mavzular do'koni">🎨</button>
-        <button class="btn" id="btnSfx" type="button" title="Barcha ovozlarni o'chirish / yoqish">🔊</button>
+        <button class="btn" id="btnShop" type="button" title="Do'kon">🎨</button>
+        <button class="btn" id="btnSfx" type="button" title="Ovoz">🔊</button>
         <button class="btn" id="btnRestart" type="button" title="Qayta boshlash">↻</button>
       </div>
     </header>
 
     <!-- Rejim tanlash -->
-    <nav class="mode-tabs" id="modeTabs" aria-label="O'yin rejimlari">
-      <button class="mode-tab active" type="button" data-mode="classic">♾️ Klassik</button>
-      <button class="mode-tab" type="button" data-mode="levels">💎 Bosqichlar</button>
-      <button class="mode-tab" type="button" data-mode="blitz">⏱️ Tezkor 2:00</button>
+    <nav class="mode-tabs" id="modeTabs" aria-label="Game modes">
+      <button class="mode-tab active" type="button" data-mode="classic" data-i18n="modeClassic">♾️ Klassik</button>
+      <button class="mode-tab" type="button" data-mode="levels" data-i18n="modeLevels">💎 Bosqichlar</button>
+      <button class="mode-tab" type="button" data-mode="blitz" data-i18n="modeBlitz">⏱️ Tezkor 2:00</button>
     </nav>
 
     <!-- Ballar va tangalar -->
-    <section class="scores" aria-label="O'yin statistikasi">
+    <section class="scores">
       <div class="stat-card">
-        <div class="stat-label">Ball</div>
+        <div class="stat-label" data-i18n="score">Ball</div>
         <div class="stat-val accent" id="scoreVal">0</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Rekord</div>
+        <div class="stat-label" data-i18n="best">Rekord</div>
         <div class="stat-val warn" id="bestVal">0</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Kombo</div>
+        <div class="stat-label" data-i18n="combo">Kombo</div>
         <div class="stat-val" id="comboVal">0x</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Tanga</div>
+        <div class="stat-label" data-i18n="coins">Tanga</div>
         <div class="stat-val gold" id="coinsVal">0</div>
       </div>
     </section>
@@ -59,47 +63,47 @@
     </section>
 
     <!-- Musiqa pleyeri satri -->
-    <section class="music-bar" aria-label="Musiqa pleyeri">
+    <section class="music-bar">
       <div class="music-info">
         <span class="music-dot" id="musicDot"></span>
-        <span class="music-name" id="musicTitle">🎵 Neon Chill (Oflayn)</span>
+        <span class="music-name" id="musicTitle">🎵 Neon Chill</span>
       </div>
       <div class="music-controls">
-        <button class="icon-btn" id="btnMusicToggle" type="button" title="Ijro / Pauza">▶</button>
-        <button class="icon-btn" id="btnMusicNext" type="button" title="Keyingi qo'shiq">⏭</button>
-        <button class="btn btn-sm" id="btnMusicModal" type="button">🎵 Pleylist</button>
+        <button class="icon-btn" id="btnMusicToggle" type="button">▶</button>
+        <button class="icon-btn" id="btnMusicNext" type="button">⏭</button>
+        <button class="btn btn-sm" id="btnMusicModal" type="button" data-i18n="playlistBtn">🎵 Pleylist</button>
       </div>
     </section>
 
-    <!-- 8x8 O'yin taxtasi + Canvas zarrachalar qatlami -->
+    <!-- 8x8 O'yin taxtasi -->
     <main class="board-wrap" id="boardWrap">
-      <div class="board" id="board" role="grid" aria-label="8 ga 8 o'yin taxtasi"></div>
+      <div class="board" id="board" role="grid"></div>
       <canvas class="fx-canvas" id="fxCanvas"></canvas>
       <div class="toast-layer" id="toastLayer"></div>
     </main>
 
-    <!-- Kuchaytirgichlar (Power-ups) -->
-    <section class="powerups" aria-label="Kuchaytirgichlar">
+    <!-- Kuchaytirgichlar -->
+    <section class="powerups">
       <button class="power-btn" id="btnToolRotate" type="button">
         <span class="power-icon">🔄</span>
-        <span class="power-name">Burish</span>
+        <span class="power-name" data-i18n="toolRotate">Burish</span>
         <span class="power-cost">15 🪙</span>
       </button>
       <button class="power-btn" id="btnToolShuffle" type="button">
         <span class="power-icon">🎲</span>
-        <span class="power-name">Almashtirish</span>
+        <span class="power-name" data-i18n="toolShuffle">Almashtirish</span>
         <span class="power-cost">25 🪙</span>
       </button>
       <button class="power-btn" id="btnToolBomb" type="button">
         <span class="power-icon">💣</span>
-        <span class="power-name">Bomba 3x3</span>
+        <span class="power-name" data-i18n="toolBomb">Bomba 3x3</span>
         <span class="power-cost">40 🪙</span>
       </button>
     </section>
     <div class="tool-hint hidden" id="toolHint"></div>
 
     <!-- 3 ta blok lagani -->
-    <section class="tray" id="tray" aria-label="Tanlash uchun bloklar"></section>
+    <section class="tray" id="tray"></section>
   </div>
 
   <!-- Sudralayotgan blok -->
@@ -112,12 +116,12 @@
         <div class="modal-title" id="gameOverTitle">O'yin tugadi!</div>
       </div>
       <div class="modal-box">
-        <div class="row-between"><span>Sizning ballingiz:</span><strong id="finalScore">0</strong></div>
-        <div class="row-between"><span>Rejim rekordi:</span><strong id="finalBest">0</strong></div>
-        <div class="row-between"><span>O'yinda topilgan tanga:</span><strong id="finalCoins">+0 🪙</strong></div>
+        <div class="row-between"><span data-i18n="yourScore">Sizning ballingiz:</span><strong id="finalScore">0</strong></div>
+        <div class="row-between"><span data-i18n="modeBest">Rejim rekordi:</span><strong id="finalBest">0</strong></div>
+        <div class="row-between"><span data-i18n="earnedCoins">Topilgan tangalar:</span><strong id="finalCoins">+0 🪙</strong></div>
       </div>
-      <button class="btn btn-accent" id="btnRevive" type="button">🎬 Davom etish (3x3 tozalash)</button>
-      <button class="btn" id="btnPlayAgain" type="button">↻ Yangi o'yin boshlash</button>
+      <button class="btn btn-accent" id="btnRevive" type="button" data-i18n="reviveBtn">🎬 Davom etish (3x3 tozalash)</button>
+      <button class="btn" id="btnPlayAgain" type="button" data-i18n="playAgainBtn">↻ Yangi o'yin boshlash</button>
     </div>
   </div>
 
@@ -128,23 +132,23 @@
         <div class="modal-title" id="winLevelTitle">🎉 Bosqich yakunlandi!</div>
       </div>
       <div class="modal-box">
-        <div class="row-between"><span>Mukofot:</span><strong id="winLevelCoins">+40 🪙</strong></div>
+        <div class="row-between"><span data-i18n="reward">Mukofot:</span><strong id="winLevelCoins">+40 🪙</strong></div>
       </div>
-      <button class="btn btn-accent" id="btnNextLevel" type="button">Keyingi bosqichga o'tish →</button>
+      <button class="btn btn-accent" id="btnNextLevel" type="button" data-i18n="nextLevelBtn">Keyingi bosqichga o'tish →</button>
     </div>
   </div>
 
-  <!-- 3 soniyalik Reklama Modali -->
+  <!-- Lokal sinov uchun 3 soniyalik Demo Reklama Modali -->
   <div class="modal-backdrop" id="modalAd">
     <div class="modal">
       <div class="modal-header">
-        <div class="modal-title">🎬 Mukofotli reklama (Demo)</div>
+        <div class="modal-title" data-i18n="adTitle">🎬 Mukofotli reklama</div>
       </div>
-      <div class="modal-box">
-        Qisqa tanaffus tugagach, taxtaning eng zich 3x3 qismi tozalanadi va o'yinni davom ettirasiz.
+      <div class="modal-box" data-i18n="adDesc">
+        Taymer tugagach mukofotingiz avtomatik beriladi.
       </div>
       <div class="ad-timer" id="adTimer">3</div>
-      <button class="btn btn-accent" id="btnAdClaim" type="button" disabled>Kutilmoqda...</button>
+      <button class="btn btn-accent" id="btnAdClaim" type="button" disabled>...</button>
     </div>
   </div>
 
@@ -152,13 +156,14 @@
   <div class="modal-backdrop" id="modalShop">
     <div class="modal">
       <div class="modal-header">
-        <div class="modal-title">🎨 Mavzular Do'koni</div>
+        <div class="modal-title" data-i18n="shopTitle">🎨 Mavzular Do'koni</div>
         <button class="btn btn-sm" id="btnCloseShop" type="button">✕</button>
       </div>
       <div class="modal-box row-between">
-        <span>Mavjud balansingiz:</span>
+        <span data-i18n="balance">Balansingiz:</span>
         <strong class="gold-text" id="shopCoinsVal">0 🪙</strong>
       </div>
+      <button class="btn btn-accent" id="btnAdCoins" type="button" data-i18n="adCoinsBtn">🎬 Reklama ko'rish (+50 🪙)</button>
       <div class="theme-grid" id="themeGrid"></div>
     </div>
   </div>
@@ -167,15 +172,15 @@
   <div class="modal-backdrop" id="modalQuests">
     <div class="modal">
       <div class="modal-header">
-        <div class="modal-title">🎁 Kundalik Sovg'a va Vazifalar</div>
+        <div class="modal-title" data-i18n="questsTitle">🎁 Kundalik Sovg'a va Vazifalar</div>
         <button class="btn btn-sm" id="btnCloseQuests" type="button">✕</button>
       </div>
       <div class="daily-card">
         <div>
-          <div class="daily-title">Kundalik kirish bonusi</div>
-          <div class="daily-sub" id="dailyStreakText">1-kun seriyasi</div>
+          <div class="daily-title" data-i18n="dailyTitle">Kundalik kirish bonusi</div>
+          <div class="daily-sub" id="dailyStreakText">1-kun</div>
         </div>
-        <button class="btn btn-accent btn-sm" id="btnClaimDaily" type="button">+50 🪙 Olish</button>
+        <button class="btn btn-accent btn-sm" id="btnClaimDaily" type="button">+55 🪙</button>
       </div>
       <div class="quest-list" id="questList"></div>
     </div>
@@ -185,19 +190,19 @@
   <div class="modal-backdrop" id="modalMusic">
     <div class="modal">
       <div class="modal-header">
-        <div class="modal-title">🎵 Musiqa Pleyeri</div>
+        <div class="modal-title" data-i18n="musicTitle">🎵 Musiqa Pleyeri</div>
         <button class="btn btn-sm" id="btnCloseMusic" type="button">✕</button>
       </div>
       <div class="vol-row">
-        <span>Ovoz:</span>
+        <span data-i18n="volume">Ovoz:</span>
         <input type="range" id="musicVol" min="0" max="100" value="45" />
         <span id="musicVolLabel">45%</span>
       </div>
       <div class="track-list" id="trackList"></div>
       <div class="status-msg" id="musicStatus"></div>
       <input type="file" id="audioFileInput" class="hidden-input" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" multiple />
-      <button class="btn btn-accent" id="btnAddTrack" type="button">+ Qo'shiq qo'shish (MP3, WAV, OGG, M4A)</button>
-      <div class="modal-box">
+      <button class="btn btn-accent" id="btnAddTrack" type="button" data-i18n="addTrackBtn">+ Qo'shiq qo'shish (MP3, WAV)</button>
+      <div class="modal-box" data-i18n="musicNote">
         Fayllar serverga yuborilmaydi, faqat qurilmangizda ijro etiladi (maks. 25 MB).
       </div>
     </div>

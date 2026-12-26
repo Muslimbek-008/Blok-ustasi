@@ -2,15 +2,17 @@
   'use strict';
 
   /* =========================================================
-     1. KONSTANTALAR
+     1. KONSTANTALAR VA 3 TILLI LUG'AT (UZ / RU / EN)
      ========================================================= */
   const GRID_SIZE = 8;
   const PROFILE_KEY = 'blok_ustasi_pro_profile_v1';
   const SIGN_SALT = 'BU-PRO-2026-SEC-SALT-v1';
+  const ADSGRAM_BLOCK_ID = '63270';
   const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
   const BLITZ_DURATION_MS = 120000;
   const BLITZ_LINE_BONUS_MS = 2000;
   const AD_DURATION_MS = 3000;
+  const AD_COIN_REWARD = 50;
   const MAX_PARTICLES = 48;
 
   const TOOL_COSTS = Object.freeze({ rotate: 15, shuffle: 25, bomb: 40 });
@@ -20,12 +22,241 @@
     'audio/ogg', 'audio/mp4', 'audio/x-m4a', 'audio/aac', ''
   ]);
 
+  const I18N = Object.freeze({
+    uz: Object.freeze({
+      title: 'BLOK USTASI',
+      subtitle: "Mantiqiy blok o'yini",
+      modeClassic: '♾️ Klassik',
+      modeLevels: '💎 Bosqichlar',
+      modeBlitz: '⏱️ Tezkor 2:00',
+      score: 'Ball',
+      best: 'Rekord',
+      combo: 'Kombo',
+      coins: 'Tanga',
+      playlistBtn: '🎵 Pleylist',
+      toolRotate: 'Burish',
+      toolShuffle: 'Almashtirish',
+      toolBomb: 'Bomba 3x3',
+      yourScore: 'Sizning ballingiz:',
+      modeBest: 'Rejim rekordi:',
+      earnedCoins: 'Topilgan tangalar:',
+      reviveBtn: '🎬 Davom etish (3x3 tozalash)',
+      playAgainBtn: "↻ Yangi o'yin boshlash",
+      reward: 'Mukofot:',
+      nextLevelBtn: "Keyingi bosqichga o'tish →",
+      adTitle: '🎬 Mukofotli reklama',
+      adDesc: 'Taymer tugagach mukofotingiz avtomatik beriladi.',
+      adWait: 'Kutilmoqda...',
+      adClaim: '✅ Mukofotni olish',
+      shopTitle: "🎨 Mavzular Do'koni",
+      balance: 'Balansingiz:',
+      adCoinsBtn: "🎬 Reklama ko'rish (+50 🪙)",
+      questsTitle: "🎁 Kundalik Sovg'a va Vazifalar",
+      dailyTitle: 'Kundalik kirish bonusi',
+      musicTitle: '🎵 Musiqa Pleyeri',
+      volume: 'Ovoz:',
+      addTrackBtn: "+ Qo'shiq qo'shish (MP3, WAV)",
+      musicNote: 'Fayllar serverga yuborilmaydi, faqat qurilmangizda ijro etiladi (maks. 25 MB).',
+      gameOver: "O'yin tugadi!",
+      timeUp: '⏱️ Vaqt tugadi!',
+      levelGoal: '{n}-bosqich maqsadi',
+      levelWin: '🎉 {n}-bosqich yakunlandi!',
+      blitzInfo: 'Tezkor rejim (+2s har qator)',
+      hintRotate: '🔄 Burish faol: pastdagi istalgan blokni bosing (15 🪙)',
+      hintBomb: '💣 Bomba faol: taxtadagi portlatiladigan katakni bosing (40 🪙)',
+      needCoins: '{n} 🪙 kerak!',
+      rotated: '🔄 Blok burildi!',
+      shuffled: '🎲 Yangi bloklar!',
+      cleared3x3: '3x3 tozalandi',
+      continueWord: 'DAVOM ETAMIZ!',
+      bonusWord: 'BONUS!',
+      bonusSub: '+{n} 🪙 olindi',
+      streakText: '{n}-kun seriyasi (maks. 7 kun)',
+      claimed: '✓ Olindi',
+      claimBtn: '+{n} 🪙 Olish',
+      activeTheme: '✓ Faol',
+      selectTheme: 'Tanlash',
+      comboLabel: 'KOMBO {n}x 🔥',
+      qLines: '10 ta qator/ustun tozala',
+      qCombo: '3 marta 2x+ kombo qil',
+      qScore: "Bitta o'yinda 500 ball to'pla",
+      tracksAdded: '{n} ta qo‘shiq qo‘shildi.',
+      tracksRejected: 'Rad etildi: {msg}',
+      badFormat: 'ruxsat etilmagan format',
+      tooBig: '25 MB dan katta',
+      themes: {
+        neon: ['Kiber Neon', 'Tungi yorqin uslub'],
+        minimal: ["Yorug' Minimal", 'Kunduzgi toza dizayn'],
+        gold: ['Oltin Qirol', 'Shohona qora va oltin'],
+        ice: ['Muz Kristallari', 'Sovuq arktika ko‘ki'],
+        lava: ['Olovli Lava', 'Qaynoq magma uslubi']
+      }
+    }),
+    ru: Object.freeze({
+      title: 'МАСТЕР БЛОКОВ',
+      subtitle: 'Логическая головоломка',
+      modeClassic: '♾️ Классика',
+      modeLevels: '💎 Уровни',
+      modeBlitz: '⏱️ Блиц 2:00',
+      score: 'Счёт',
+      best: 'Рекорд',
+      combo: 'Комбо',
+      coins: 'Монеты',
+      playlistBtn: '🎵 Плейлист',
+      toolRotate: 'Поворот',
+      toolShuffle: 'Обновить',
+      toolBomb: 'Бомба 3x3',
+      yourScore: 'Ваш счёт:',
+      modeBest: 'Рекорд режима:',
+      earnedCoins: 'Заработано монет:',
+      reviveBtn: '🎬 Продолжить (очистка 3x3)',
+      playAgainBtn: '↻ Новая игра',
+      reward: 'Награда:',
+      nextLevelBtn: 'Следующий уровень →',
+      adTitle: '🎬 Реклама за награду',
+      adDesc: 'Награда будет выдана сразу после таймера.',
+      adWait: 'Ожидание...',
+      adClaim: '✅ Получить награду',
+      shopTitle: '🎨 Магазин тем',
+      balance: 'Ваш баланс:',
+      adCoinsBtn: '🎬 Смотреть рекламу (+50 🪙)',
+      questsTitle: '🎁 Ежедневные задания',
+      dailyTitle: 'Ежедневный бонус',
+      musicTitle: '🎵 Музыкальный плеер',
+      volume: 'Громкость:',
+      addTrackBtn: '+ Добавить трек (MP3, WAV)',
+      musicNote: 'Файлы воспроизводятся локально на устройстве (макс. 25 МБ).',
+      gameOver: 'Игра окончена!',
+      timeUp: '⏱️ Время вышло!',
+      levelGoal: 'Цель уровня {n}',
+      levelWin: '🎉 Уровень {n} пройден!',
+      blitzInfo: 'Блиц-режим (+2с за линию)',
+      hintRotate: '🔄 Поворот: нажмите на любой блок внизу (15 🪙)',
+      hintBomb: '💣 Бомба: нажмите на клетку на поле (40 🪙)',
+      needCoins: 'Нужно {n} 🪙!',
+      rotated: '🔄 Блок повёрнут!',
+      shuffled: '🎲 Новые блоки!',
+      cleared3x3: 'Зона 3x3 очищена',
+      continueWord: 'ПРОДОЛЖАЕМ!',
+      bonusWord: 'БОНУС!',
+      bonusSub: 'Получено +{n} 🪙',
+      streakText: 'Серия: день {n} (макс. 7)',
+      claimed: '✓ Получено',
+      claimBtn: 'Забрать +{n} 🪙',
+      activeTheme: '✓ Активна',
+      selectTheme: 'Выбрать',
+      comboLabel: 'КОМБО {n}x 🔥',
+      qLines: 'Очистите 10 линий',
+      qCombo: 'Сделайте 3 комбо 2x+',
+      qScore: 'Наберите 500 очков за игру',
+      tracksAdded: 'Добавлено треков: {n}.',
+      tracksRejected: 'Отклонено: {msg}',
+      badFormat: 'неверный формат',
+      tooBig: 'больше 25 МБ',
+      themes: {
+        neon: ['Кибер Неон', 'Яркий ночной стиль'],
+        minimal: ['Светлый Минимал', 'Чистый дневной дизайн'],
+        gold: ['Золотой Король', 'Чёрный и золотой'],
+        ice: ['Ледяные Кристаллы', 'Холодный арктический'],
+        lava: ['Огненная Лава', 'Горячий стиль магмы']
+      }
+    }),
+    en: Object.freeze({
+      title: 'BLOCK MASTER',
+      subtitle: 'Block puzzle game',
+      modeClassic: '♾️ Classic',
+      modeLevels: '💎 Levels',
+      modeBlitz: '⏱️ Blitz 2:00',
+      score: 'Score',
+      best: 'Best',
+      combo: 'Combo',
+      coins: 'Coins',
+      playlistBtn: '🎵 Playlist',
+      toolRotate: 'Rotate',
+      toolShuffle: 'Shuffle',
+      toolBomb: 'Bomb 3x3',
+      yourScore: 'Your score:',
+      modeBest: 'Mode best:',
+      earnedCoins: 'Coins earned:',
+      reviveBtn: '🎬 Continue (Clear 3x3)',
+      playAgainBtn: '↻ New Game',
+      reward: 'Reward:',
+      nextLevelBtn: 'Next Level →',
+      adTitle: '🎬 Rewarded Ad',
+      adDesc: 'Your reward will unlock when the timer finishes.',
+      adWait: 'Please wait...',
+      adClaim: '✅ Claim Reward',
+      shopTitle: '🎨 Theme Shop',
+      balance: 'Your balance:',
+      adCoinsBtn: '🎬 Watch Ad (+50 🪙)',
+      questsTitle: '🎁 Daily Bonus & Quests',
+      dailyTitle: 'Daily Login Bonus',
+      musicTitle: '🎵 Music Player',
+      volume: 'Volume:',
+      addTrackBtn: '+ Add Music (MP3, WAV)',
+      musicNote: 'Files play locally on your device and are never uploaded (max 25 MB).',
+      gameOver: 'Game Over!',
+      timeUp: "⏱️ Time's Up!",
+      levelGoal: 'Level {n} Goal',
+      levelWin: '🎉 Level {n} Complete!',
+      blitzInfo: 'Blitz Mode (+2s per line)',
+      hintRotate: '🔄 Rotate active: tap any block below (15 🪙)',
+      hintBomb: '💣 Bomb active: tap any cell on the board (40 🪙)',
+      needCoins: 'Need {n} 🪙!',
+      rotated: '🔄 Rotated!',
+      shuffled: '🎲 New blocks!',
+      cleared3x3: '3x3 area cleared',
+      continueWord: 'KEEP GOING!',
+      bonusWord: 'BONUS!',
+      bonusSub: 'Claimed +{n} 🪙',
+      streakText: 'Day {n} streak (max 7)',
+      claimed: '✓ Claimed',
+      claimBtn: 'Claim +{n} 🪙',
+      activeTheme: '✓ Active',
+      selectTheme: 'Select',
+      comboLabel: 'COMBO {n}x 🔥',
+      qLines: 'Clear 10 rows or columns',
+      qCombo: 'Score 3 combos (2x+)',
+      qScore: 'Reach 500 points in one game',
+      tracksAdded: 'Added {n} track(s).',
+      tracksRejected: 'Rejected: {msg}',
+      badFormat: 'unsupported format',
+      tooBig: 'larger than 25 MB',
+      themes: {
+        neon: ['Cyber Neon', 'Glowing night style'],
+        minimal: ['Light Minimal', 'Clean daylight look'],
+        gold: ['Golden King', 'Royal black & gold'],
+        ice: ['Ice Crystals', 'Cool arctic blue'],
+        lava: ['Molten Lava', 'Fiery magma theme']
+      }
+    })
+  });
+
+  let currentLang = 'uz';
+  function t(key, vars) {
+    const dict = I18N[currentLang] || I18N.en;
+    let str = dict[key] || I18N.en[key] || key;
+    if (vars) {
+      Object.keys(vars).forEach(function (k) {
+        str = str.replace('{' + k + '}', String(vars[k]));
+      });
+    }
+    return str;
+  }
+
+  function detectLang(rawCode) {
+    const code = String(rawCode || '').toLowerCase().slice(0, 2);
+    if (code === 'ru' || code === 'be' || code === 'kk' || code === 'uk') return 'ru';
+    if (code === 'en') return 'en';
+    return 'uz';
+  }
+
   const THEMES = Object.freeze([
-    Object.freeze({ id: 'neon', name: 'Kiber Neon', desc: 'Tungi yorqin uslub', price: 0, swatch: 'linear-gradient(135deg,#00f5d4,#3a86ff)' }),
-    Object.freeze({ id: 'minimal', name: "Yorug' Minimal", desc: 'Kunduzgi toza dizayn', price: 100, swatch: 'linear-gradient(135deg,#ffffff,#2563eb)' }),
-    Object.freeze({ id: 'gold', name: 'Oltin Qirol', desc: 'Shohona qora va oltin', price: 120, swatch: 'linear-gradient(135deg,#2b210e,#ffd166)' }),
-    Object.freeze({ id: 'ice', name: 'Muz Kristallari', desc: 'Sovuq arktika ko‘ki', price: 150, swatch: 'linear-gradient(135deg,#0d263b,#90e0ef)' }),
-    Object.freeze({ id: 'lava', name: 'Olovli Lava', desc: 'Qaynoq magma uslubi', price: 180, swatch: 'linear-gradient(135deg,#260d10,#ff6b35)' })
+    Object.freeze({ id: 'neon', price: 0, swatch: 'linear-gradient(135deg,#00f5d4,#3a86ff)' }),
+    Object.freeze({ id: 'minimal', price: 100, swatch: 'linear-gradient(135deg,#ffffff,#2563eb)' }),
+    Object.freeze({ id: 'gold', price: 120, swatch: 'linear-gradient(135deg,#2b210e,#ffd166)' }),
+    Object.freeze({ id: 'ice', price: 150, swatch: 'linear-gradient(135deg,#0d263b,#90e0ef)' }),
+    Object.freeze({ id: 'lava', price: 180, swatch: 'linear-gradient(135deg,#260d10,#ff6b35)' })
   ]);
 
   const THEME_PALETTES = Object.freeze({
@@ -37,9 +268,9 @@
   });
 
   const QUEST_TEMPLATES = Object.freeze([
-    Object.freeze({ id: 'q_lines', title: '10 ta qator/ustun tozala', target: 10, reward: 40 }),
-    Object.freeze({ id: 'q_combo', title: '3 marta 2x+ kombo qil', target: 3, reward: 50 }),
-    Object.freeze({ id: 'q_score', title: "Bitta o'yinda 500 ball to'pla", target: 500, reward: 60 })
+    Object.freeze({ id: 'q_lines', key: 'qLines', target: 10, reward: 40 }),
+    Object.freeze({ id: 'q_combo', key: 'qCombo', target: 3, reward: 50 }),
+    Object.freeze({ id: 'q_score', key: 'qScore', target: 500, reward: 60 })
   ]);
 
   const SHAPES = Object.freeze([
@@ -64,7 +295,180 @@
   ]);
 
   /* =========================================================
-     2. ORQA FON KRIPTOGRAFIYASI (EKRANNI QOTIRMAYDI)
+     2. TELEGRAM + ADSGRAM (63270) + YANDEX KO'PRIGI
+     ========================================================= */
+  const PlatformBridge = {
+    tg: null,
+    isTelegram: false,
+    adsgram: null,
+    sdk: null,
+    readySent: false,
+    gameplayActive: false,
+
+    async init() {
+      // 1. Telegram Mini App ulash
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (tg) {
+        this.tg = tg;
+        this.isTelegram = Boolean(tg.initData || (tg.platform && tg.platform !== 'unknown'));
+        try {
+          tg.ready();
+          tg.expand();
+          if (typeof tg.disableVerticalSwipes === 'function') {
+            tg.disableVerticalSwipes();
+          }
+          if (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.language_code) {
+            currentLang = detectLang(tg.initDataUnsafe.user.language_code);
+          }
+        } catch (_) {}
+      }
+
+      // 2. Adsgram SDK ulash (Block ID: 63270)
+      if (window.Adsgram) {
+        try {
+          this.adsgram = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+        } catch (_) {
+          this.adsgram = null;
+        }
+      }
+
+      // 3. Yandex Games SDK (agar Yandex ichida ochilsa)
+      if (typeof window.YaGames !== 'undefined') {
+        try {
+          this.sdk = await window.YaGames.init();
+          if (this.sdk && this.sdk.environment && this.sdk.environment.i18n) {
+            currentLang = detectLang(this.sdk.environment.i18n.lang);
+          }
+          if (this.sdk && typeof this.sdk.on === 'function') {
+            this.sdk.on('game_api_pause', function () { setSystemPause(true); });
+            this.sdk.on('game_api_resume', function () { setSystemPause(false); });
+          }
+        } catch (_) {
+          this.sdk = null;
+        }
+      }
+    },
+
+    signalReady() {
+      if (this.readySent) return;
+      this.readySent = true;
+      try {
+        if (this.sdk && this.sdk.features && this.sdk.features.LoadingAPI) {
+          this.sdk.features.LoadingAPI.ready();
+        }
+      } catch (_) {}
+    },
+
+    gameplayStart() {
+      if (this.gameplayActive) return;
+      this.gameplayActive = true;
+      try {
+        if (this.sdk && this.sdk.features && this.sdk.features.GameplayAPI) {
+          this.sdk.features.GameplayAPI.start();
+        }
+      } catch (_) {}
+    },
+
+    gameplayStop() {
+      if (!this.gameplayActive) return;
+      this.gameplayActive = false;
+      try {
+        if (this.sdk && this.sdk.features && this.sdk.features.GameplayAPI) {
+          this.sdk.features.GameplayAPI.stop();
+        }
+      } catch (_) {}
+    },
+
+    showFullscreenAd(onDone) {
+      const done = typeof onDone === 'function' ? onDone : function () {};
+      if (!this.sdk || !this.sdk.adv) {
+        done();
+        return;
+      }
+      let finished = false;
+      const finishOnce = function () {
+        if (finished) return;
+        finished = true;
+        setAdPause(false);
+        done();
+      };
+      try {
+        this.sdk.adv.showFullscreenAdv({
+          callbacks: {
+            onOpen: function () { setAdPause(true); },
+            onClose: finishOnce,
+            onError: finishOnce
+          }
+        });
+      } catch (_) {
+        finishOnce();
+      }
+    },
+
+    showRewardedAd(onRewarded, onClosedWithoutReward) {
+      const rewardFn = typeof onRewarded === 'function' ? onRewarded : function () {};
+      const cancelFn = typeof onClosedWithoutReward === 'function' ? onClosedWithoutReward : function () {};
+
+      if (!this.adsgram && window.Adsgram) {
+        try {
+          this.adsgram = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+        } catch (_) {}
+      }
+
+      // 1. Telegram Mini App ichida — HAQIQIY Adsgram reklamasi (63270)
+      if (this.isTelegram && this.adsgram) {
+        setAdPause(true);
+        this.adsgram.show()
+          .then(function (result) {
+            setAdPause(false);
+            if (!result || result.done !== false) {
+              rewardFn();
+            } else {
+              cancelFn();
+            }
+          })
+          .catch(function (err) {
+            console.warn('Adsgram reklama xatosi yoki yopildi:', err);
+            setAdPause(false);
+            cancelFn();
+          });
+        return;
+      }
+
+      // 2. Yandex Games ichida bo'lsa — Yandex video reklamasi
+      if (this.sdk && this.sdk.adv) {
+        let gotReward = false;
+        let closed = false;
+        const handleClose = function () {
+          if (closed) return;
+          closed = true;
+          setAdPause(false);
+          if (gotReward) rewardFn();
+          else cancelFn();
+        };
+        try {
+          this.sdk.adv.showRewardedVideo({
+            callbacks: {
+              onOpen: function () { setAdPause(true); },
+              onRewarded: function () { gotReward = true; },
+              onClose: handleClose,
+              onError: handleClose
+            }
+          });
+          return;
+        } catch (_) {
+          handleClose();
+          return;
+        }
+      }
+
+      // 3. Oddiy brauzerda sinash uchun 3 soniyalik demo oyna
+      openMockAdModal(rewardFn);
+    }
+  };
+
+  /* =========================================================
+     3. ORQA FON KRIPTOGRAFIYASI (SHA-256)
      ========================================================= */
   const HAS_SUBTLE = Boolean(window.crypto && window.crypto.subtle);
   const SHA256_K = Object.freeze([
@@ -163,16 +567,14 @@
   }
 
   /* =========================================================
-     3. SOF O'YIN MANTIG'I
+     4. SOF O'YIN MANTIG'I
      ========================================================= */
   function cloneShape(shape) {
     return shape.map(function (row) { return row.slice(); });
   }
 
   function rotateShapeCW(shape) {
-    const rows = shape.length;
-    const cols = shape[0].length;
-    const out = [];
+    const rows = shape.length, cols = shape[0].length, out = [];
     for (let c = 0; c < cols; c++) {
       const newRow = [];
       for (let r = rows - 1; r >= 0; r--) newRow.push(shape[r][c]);
@@ -379,7 +781,7 @@
     sim.score += pointsGained;
     sim.diamondsCollected += diamondsFound;
 
-    if (sim.tray.every(function (t) { return t.used; })) {
+    if (sim.tray.every(function (tItem) { return tItem.used; })) {
       sim.tray = generateTray(sim.rng);
     }
 
@@ -393,7 +795,7 @@
   }
 
   /* =========================================================
-     4. IMZOLI PROFIL (ASINXRON, O'YINNI TO'XTATMAYDI)
+     5. IMZOLI PROFIL (ASINXRON)
      ========================================================= */
   function createDefaultProfile() {
     return {
@@ -492,7 +894,7 @@
   }
 
   function applyTheme(themeId) {
-    const valid = THEMES.some(function (t) { return t.id === themeId; });
+    const valid = THEMES.some(function (th) { return th.id === themeId; });
     profile.activeTheme = valid ? themeId : 'neon';
     document.documentElement.setAttribute('data-theme', profile.activeTheme);
     renderBoard();
@@ -500,7 +902,7 @@
   }
 
   /* =========================================================
-     5. YENGIL 60 FPS ZARRACHALAR (fillRect + 1 MARTA O'LCHASH)
+     6. YENGIL 60 FPS ZARRACHALAR
      ========================================================= */
   const fx = { particles: [], rafId: null, ctx: null, w: 0, h: 0 };
 
@@ -538,8 +940,7 @@
         const angle = Math.random() * 6.283;
         const speed = 1.8 + Math.random() * 4.2;
         fx.particles.push({
-          x: cx,
-          y: cy,
+          x: cx, y: cy,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed - 1.2,
           size: 5 + Math.random() * 4,
@@ -550,9 +951,7 @@
       }
     }
 
-    if (!fx.rafId) {
-      fx.rafId = requestAnimationFrame(stepParticles);
-    }
+    if (!fx.rafId) fx.rafId = requestAnimationFrame(stepParticles);
   }
 
   function stepParticles() {
@@ -566,10 +965,7 @@
       p.y += p.vy;
       p.vy += 0.16;
       p.alpha -= p.decay;
-      if (p.alpha <= 0) {
-        fx.particles.splice(i, 1);
-        continue;
-      }
+      if (p.alpha <= 0) { fx.particles.splice(i, 1); continue; }
       ctx.globalAlpha = p.alpha;
       ctx.fillStyle = p.color;
       ctx.fillRect(p.x - p.size * 0.5, p.y - p.size * 0.5, p.size, p.size);
@@ -587,12 +983,69 @@
   }
 
   /* =========================================================
-     6. OVOZ, OVOZLI TABRIK VA MUSIQA
+     7. OVOZ, MUSIQA VA AVTO-PAUZA
      ========================================================= */
   let audioCtx = null;
   let musicGain = null;
   let masterMuted = false;
+  let adPaused = false;
+  let systemPaused = false;
   let voiceDuckTimer = null;
+
+  function isAudioBlocked() {
+    return masterMuted || adPaused || systemPaused;
+  }
+
+  function setAdPause(paused) {
+    adPaused = paused;
+    if (paused) {
+      PlatformBridge.gameplayStop();
+      suspendAllAudio();
+    } else {
+      resumeAllAudio();
+      if (!state.gameOver && !isAnyModalOpen()) PlatformBridge.gameplayStart();
+    }
+  }
+
+  function setSystemPause(paused) {
+    systemPaused = paused;
+    if (paused) {
+      PlatformBridge.gameplayStop();
+      suspendAllAudio();
+    } else {
+      resumeAllAudio();
+      if (!state.gameOver && !isAnyModalOpen()) PlatformBridge.gameplayStart();
+    }
+  }
+
+  function suspendAllAudio() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    musicState.audioEl.pause();
+    stopSynthLoop();
+    if (audioCtx && audioCtx.state === 'running') {
+      audioCtx.suspend().catch(function () {});
+    }
+  }
+
+  function resumeAllAudio() {
+    if (isAudioBlocked()) return;
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(function () {});
+    }
+    applyMusicVolume();
+    if (musicState.playing) {
+      const track = musicState.tracks[musicState.currentIndex];
+      if (track && track.type === 'synth') {
+        startSynthLoop(track);
+      } else if (track && track.type === 'file') {
+        musicState.audioEl.play().catch(function () {});
+      }
+    }
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    setSystemPause(document.hidden);
+  });
 
   function ensureAudioCtx() {
     if (!audioCtx) {
@@ -600,17 +1053,17 @@
       if (!Ctx) return null;
       audioCtx = new Ctx();
       musicGain = audioCtx.createGain();
-      musicGain.gain.value = masterMuted ? 0 : (musicState.volume * 0.25);
+      musicGain.gain.value = isAudioBlocked() ? 0 : (musicState.volume * 0.25);
       musicGain.connect(audioCtx.destination);
     }
-    if (audioCtx.state === 'suspended') {
+    if (!isAudioBlocked() && audioCtx.state === 'suspended') {
       audioCtx.resume().catch(function () {});
     }
     return audioCtx;
   }
 
   function playTone(freq, duration, type, volume, delay) {
-    if (masterMuted) return;
+    if (isAudioBlocked()) return;
     const ctx = ensureAudioCtx();
     if (!ctx) return;
     const start = ctx.currentTime + (delay || 0);
@@ -680,11 +1133,11 @@
   }
 
   function speakCallout(text) {
-    if (masterMuted || !text) return;
+    if (isAudioBlocked() || !text) return;
     if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') return;
 
     setTimeout(function () {
-      if (masterMuted) return;
+      if (isAudioBlocked()) return;
       try {
         window.speechSynthesis.cancel();
         const utter = new window.SpeechSynthesisUtterance(text);
@@ -724,9 +1177,9 @@
   }
 
   const BUILTIN_TRACKS = [
-    { id: 'builtin-1', name: 'Neon Chill (Oflayn)', type: 'synth', tempoMs: 420, notes: [220, 261.6, 329.6, 392, 329.6, 293.7, 261.6, 196], wave: 'sine' },
-    { id: 'builtin-2', name: 'Kiber Ritm (Oflayn)', type: 'synth', tempoMs: 260, notes: [146.8, 220, 293.7, 220, 174.6, 261.6, 349.2, 261.6], wave: 'triangle' },
-    { id: 'builtin-3', name: 'Tinch Fokus (Oflayn)', type: 'synth', tempoMs: 600, notes: [196, 246.9, 293.7, 370, 293.7, 246.9, 220, 164.8], wave: 'sine' }
+    { id: 'builtin-1', name: 'Neon Chill', type: 'synth', tempoMs: 420, notes: [220, 261.6, 329.6, 392, 329.6, 293.7, 261.6, 196], wave: 'sine' },
+    { id: 'builtin-2', name: 'Cyber Rhythm', type: 'synth', tempoMs: 260, notes: [146.8, 220, 293.7, 220, 174.6, 261.6, 349.2, 261.6], wave: 'triangle' },
+    { id: 'builtin-3', name: 'Calm Focus', type: 'synth', tempoMs: 600, notes: [196, 246.9, 293.7, 370, 293.7, 246.9, 220, 164.8], wave: 'sine' }
   ];
 
   const musicState = {
@@ -734,7 +1187,6 @@
     currentIndex: 0,
     playing: false,
     volume: 0.45,
-    adDucked: false,
     voiceDucked: false,
     synthTimer: null,
     step: 0,
@@ -743,16 +1195,13 @@
   musicState.audioEl.addEventListener('ended', nextTrack);
 
   function effectiveVolume() {
-    if (masterMuted) return 0;
-    let v = musicState.volume;
-    if (musicState.adDucked) v *= 0.18;
-    else if (musicState.voiceDucked) v *= 0.35;
-    return v;
+    if (isAudioBlocked()) return 0;
+    return musicState.voiceDucked ? musicState.volume * 0.35 : musicState.volume;
   }
 
   function applyMusicVolume() {
     const v = effectiveVolume();
-    musicState.audioEl.muted = masterMuted;
+    musicState.audioEl.muted = isAudioBlocked();
     musicState.audioEl.volume = v;
     if (musicGain && audioCtx) {
       musicGain.gain.setTargetAtTime(v * 0.25, audioCtx.currentTime, 0.04);
@@ -774,7 +1223,7 @@
     musicState.step = 0;
 
     function playStep() {
-      if (!musicState.playing || masterMuted) return;
+      if (!musicState.playing || isAudioBlocked()) return;
       const freq = track.notes[musicState.step % track.notes.length];
       musicState.step++;
       const now = ctx.currentTime;
@@ -801,6 +1250,11 @@
     musicState.playing = true;
     stopSynthLoop();
     musicState.audioEl.pause();
+
+    if (isAudioBlocked()) {
+      updateMusicUI();
+      return;
+    }
 
     if (track.type === 'synth') {
       startSynthLoop(track);
@@ -843,9 +1297,10 @@
     if (masterMuted) {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     } else {
-      ensureAudioCtx();
+      resumeAllAudio();
       SFX.pick();
     }
+    updateMusicUI();
   }
 
   function validateAndAddFiles(fileList) {
@@ -857,8 +1312,8 @@
       const hasExt = ALLOWED_EXTS.some(function (ext) { return lower.endsWith(ext); });
       const hasMime = ALLOWED_MIMES.indexOf(file.type) !== -1;
 
-      if (!hasExt || !hasMime) { errors.push(file.name + ': ruxsat etilmagan format'); continue; }
-      if (file.size > MAX_AUDIO_BYTES) { errors.push(file.name + ': 25 MB dan katta'); continue; }
+      if (!hasExt || !hasMime) { errors.push(file.name + ': ' + t('badFormat')); continue; }
+      if (file.size > MAX_AUDIO_BYTES) { errors.push(file.name + ': ' + t('tooBig')); continue; }
 
       musicState.tracks.push({
         id: 'user-' + Date.now() + '-' + i,
@@ -872,9 +1327,9 @@
     if (added > 0) {
       musicState.currentIndex = musicState.tracks.length - 1;
       playCurrentTrack();
-      showMusicStatus(added + ' ta qo‘shiq qo‘shildi.', false);
+      showMusicStatus(t('tracksAdded', { n: added }), false);
     } else if (errors.length > 0) {
-      showMusicStatus('Rad etildi: ' + errors.join('; '), true);
+      showMusicStatus(t('tracksRejected', { msg: errors.join('; ') }), true);
     }
     renderTrackList();
   }
@@ -897,13 +1352,13 @@
   }
 
   window.addEventListener('beforeunload', function () {
-    musicState.tracks.forEach(function (t) {
-      if (t.type === 'file' && t.url) URL.revokeObjectURL(t.url);
+    musicState.tracks.forEach(function (tr) {
+      if (tr.type === 'file' && tr.url) URL.revokeObjectURL(tr.url);
     });
   });
 
   /* =========================================================
-     7. O'YIN HOLATI VA DOM
+     8. O'YIN HOLATI, DOM VA TARJIMANI QO'LLASH
      ========================================================= */
   const state = {
     mode: 'classic',
@@ -928,6 +1383,7 @@
   };
 
   const els = {
+    btnLang: document.getElementById('btnLang'),
     modeTabs: document.getElementById('modeTabs'),
     modeInfoBar: document.getElementById('modeInfoBar'),
     modeInfoText: document.getElementById('modeInfoText'),
@@ -973,6 +1429,7 @@
     modalShop: document.getElementById('modalShop'),
     btnCloseShop: document.getElementById('btnCloseShop'),
     shopCoinsVal: document.getElementById('shopCoinsVal'),
+    btnAdCoins: document.getElementById('btnAdCoins'),
     themeGrid: document.getElementById('themeGrid'),
     modalQuests: document.getElementById('modalQuests'),
     btnCloseQuests: document.getElementById('btnCloseQuests'),
@@ -988,6 +1445,23 @@
     audioFileInput: document.getElementById('audioFileInput'),
     btnAddTrack: document.getElementById('btnAddTrack')
   };
+
+  function applyTranslations() {
+    document.documentElement.lang = currentLang;
+    document.title = t('title') + ' PRO';
+    els.btnLang.textContent = currentLang.toUpperCase();
+
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      const key = el.getAttribute('data-i18n');
+      if (key) el.textContent = t(key);
+    });
+
+    updateModeInfoUI();
+    if (state.activeTool === 'rotate') els.toolHint.textContent = t('hintRotate');
+    else if (state.activeTool === 'bomb') els.toolHint.textContent = t('hintBomb');
+    if (els.modalShop.classList.contains('open')) renderShopModal();
+    if (els.modalQuests.classList.contains('open')) renderQuestsModal();
+  }
 
   const cellNodes = [];
   function initBoardDOM() {
@@ -1014,8 +1488,17 @@
     return Boolean(document.querySelector('.modal-backdrop.open'));
   }
 
-  function openModal(el) { el.classList.add('open'); }
-  function closeModal(el) { el.classList.remove('open'); }
+  function openModal(el) {
+    el.classList.add('open');
+    PlatformBridge.gameplayStop();
+  }
+
+  function closeModal(el) {
+    el.classList.remove('open');
+    if (!state.gameOver && !isAnyModalOpen() && !adPaused && !systemPaused) {
+      PlatformBridge.gameplayStart();
+    }
+  }
 
   function renderBoard() {
     for (let r = 0; r < GRID_SIZE; r++) {
@@ -1089,9 +1572,7 @@
 
   function formatTimeMs(ms) {
     const totalSec = Math.max(0, Math.ceil(ms / 1000));
-    const m = Math.floor(totalSec / 60);
-    const s = totalSec % 60;
-    return m + ':' + String(s).padStart(2, '0');
+    return Math.floor(totalSec / 60) + ':' + String(totalSec % 60).padStart(2, '0');
   }
 
   function updateModeInfoUI() {
@@ -1102,10 +1583,10 @@
     els.modeInfoBar.classList.remove('hidden');
     if (state.mode === 'levels') {
       els.modeInfoBar.classList.remove('urgent');
-      els.modeInfoText.textContent = state.level + '-bosqich maqsadi';
+      els.modeInfoText.textContent = t('levelGoal', { n: state.level });
       els.modeInfoRight.textContent = '💎 ' + state.diamondsCollected + ' / ' + state.diamondsTarget;
     } else if (state.mode === 'blitz') {
-      els.modeInfoText.textContent = 'Tezkor rejim (+2s har qator)';
+      els.modeInfoText.textContent = t('blitzInfo');
       els.modeInfoRight.textContent = '⏱️ ' + formatTimeMs(state.blitzRemainingMs);
       els.modeInfoBar.classList.toggle('urgent', state.blitzRemainingMs <= 15000);
     }
@@ -1137,9 +1618,9 @@
 
   function updateMusicUI() {
     const track = musicState.tracks[musicState.currentIndex];
-    els.musicTitle.textContent = '🎵 ' + (track ? track.name : 'Musiqa yo‘q');
+    els.musicTitle.textContent = '🎵 ' + (track ? track.name : '—');
     els.btnMusicToggle.textContent = musicState.playing ? '⏸' : '▶';
-    els.musicDot.classList.toggle('playing', musicState.playing && !masterMuted);
+    els.musicDot.classList.toggle('playing', musicState.playing && !isAudioBlocked());
   }
 
   function showMusicStatus(msg, isError) {
@@ -1176,7 +1657,7 @@
   }
 
   /* =========================================================
-     8. DO'KON VA VAZIFALAR
+     9. DO'KON VA KUNDALIK VAZIFALAR
      ========================================================= */
   function updateQuestBadge() {
     ensureDailyQuestsFresh();
@@ -1203,10 +1684,12 @@
   function renderShopModal() {
     els.shopCoinsVal.textContent = profile.coins + ' 🪙';
     els.themeGrid.textContent = '';
+    const themeTexts = (I18N[currentLang] || I18N.en).themes;
 
-    THEMES.forEach(function (t) {
-      const unlocked = profile.unlockedThemes.indexOf(t.id) !== -1;
-      const isActive = profile.activeTheme === t.id;
+    THEMES.forEach(function (th) {
+      const unlocked = profile.unlockedThemes.indexOf(th.id) !== -1;
+      const isActive = profile.activeTheme === th.id;
+      const pair = themeTexts[th.id] || [th.id, ''];
 
       const card = document.createElement('div');
       card.className = 'theme-card' + (isActive ? ' active' : '');
@@ -1216,15 +1699,15 @@
 
       const swatch = document.createElement('div');
       swatch.className = 'theme-swatch';
-      swatch.style.background = t.swatch;
+      swatch.style.background = th.swatch;
 
       const meta = document.createElement('div');
       const name = document.createElement('div');
       name.className = 'theme-name';
-      name.textContent = t.name;
+      name.textContent = pair[0];
       const desc = document.createElement('div');
       desc.className = 'theme-desc';
-      desc.textContent = t.desc;
+      desc.textContent = pair[1];
       meta.appendChild(name);
       meta.appendChild(desc);
 
@@ -1237,23 +1720,23 @@
       actionBtn.className = 'btn btn-sm' + (!unlocked ? ' btn-accent' : '');
 
       if (isActive) {
-        actionBtn.textContent = '✓ Faol';
+        actionBtn.textContent = t('activeTheme');
         actionBtn.disabled = true;
       } else if (unlocked) {
-        actionBtn.textContent = 'Tanlash';
+        actionBtn.textContent = t('selectTheme');
         actionBtn.addEventListener('click', function () {
-          applyTheme(t.id);
+          applyTheme(th.id);
           scheduleSaveProfile();
           renderShopModal();
         });
       } else {
-        actionBtn.textContent = t.price + ' 🪙';
-        actionBtn.disabled = profile.coins < t.price;
+        actionBtn.textContent = th.price + ' 🪙';
+        actionBtn.disabled = profile.coins < th.price;
         actionBtn.addEventListener('click', function () {
-          if (profile.coins < t.price) return;
-          profile.coins -= t.price;
-          profile.unlockedThemes.push(t.id);
-          applyTheme(t.id);
+          if (profile.coins < th.price) return;
+          profile.coins -= th.price;
+          profile.unlockedThemes.push(th.id);
+          applyTheme(th.id);
           SFX.win();
           scheduleSaveProfile();
           updateScoreUI();
@@ -1273,8 +1756,8 @@
     const nextStreak = claimedToday ? profile.dailyStreak : Math.min(profile.dailyStreak + 1, 7);
     const rewardCoins = 40 + nextStreak * 15;
 
-    els.dailyStreakText.textContent = nextStreak + '-kun seriyasi (maks. 7 kun)';
-    els.btnClaimDaily.textContent = claimedToday ? '✓ Olindi' : ('+' + rewardCoins + ' 🪙 Olish');
+    els.dailyStreakText.textContent = t('streakText', { n: nextStreak });
+    els.btnClaimDaily.textContent = claimedToday ? t('claimed') : t('claimBtn', { n: rewardCoins });
     els.btnClaimDaily.disabled = claimedToday;
 
     els.questList.textContent = '';
@@ -1289,14 +1772,14 @@
       top.className = 'quest-top';
 
       const title = document.createElement('span');
-      title.textContent = tpl.title + ' (' + qState.progress + '/' + tpl.target + ')';
+      title.textContent = t(tpl.key) + ' (' + qState.progress + '/' + tpl.target + ')';
       top.appendChild(title);
 
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'btn btn-sm' + (!qState.claimed && qState.progress >= tpl.target ? ' btn-accent' : '');
       if (qState.claimed) {
-        btn.textContent = '✓ Olindi';
+        btn.textContent = t('claimed');
         btn.disabled = true;
       } else if (qState.progress >= tpl.target) {
         btn.textContent = '+' + tpl.reward + ' 🪙';
@@ -1328,7 +1811,7 @@
   }
 
   /* =========================================================
-     9. KUCHAYTIRGICHLAR
+     10. KUCHAYTIRGICHLAR
      ========================================================= */
   let bombPreviewCells = [];
 
@@ -1340,10 +1823,10 @@
     clearBombPreview();
 
     if (state.activeTool === 'rotate') {
-      els.toolHint.textContent = '🔄 Burish faol: pastdagi istalgan blokni bosing (15 🪙)';
+      els.toolHint.textContent = t('hintRotate');
       els.toolHint.classList.remove('hidden');
     } else if (state.activeTool === 'bomb') {
-      els.toolHint.textContent = '💣 Bomba faol: taxtadagi portlatiladigan katakni bosing (40 🪙)';
+      els.toolHint.textContent = t('hintBomb');
       els.toolHint.classList.remove('hidden');
     } else {
       els.toolHint.classList.add('hidden');
@@ -1378,7 +1861,7 @@
   function onBoardCellClick(e) {
     if (state.activeTool !== 'bomb' || state.gameOver) return;
     if (profile.coins < TOOL_COSTS.bomb) {
-      showCallout(null, '40 🪙 kerak!', 0);
+      showCallout(null, t('needCoins', { n: TOOL_COSTS.bomb }), 0);
       setActiveTool(null);
       return;
     }
@@ -1401,7 +1884,7 @@
     renderBoard();
     updateScoreUI();
     updateModeInfoUI();
-    showCallout('BOOM!', '3x3 tozalandi', 3);
+    showCallout('BOOM!', t('cleared3x3'), 3);
     speakCallout('Boom!');
 
     queueMoveHash(move, state.score, state.moveLog.length);
@@ -1413,7 +1896,7 @@
     if (state.gameOver) return;
     setActiveTool(null);
     if (profile.coins < TOOL_COSTS.shuffle) {
-      showCallout(null, '25 🪙 kerak!', 0);
+      showCallout(null, t('needCoins', { n: TOOL_COSTS.shuffle }), 0);
       return;
     }
     const move = { type: 'SHUFFLE' };
@@ -1426,14 +1909,14 @@
     SFX.tool();
     renderTray();
     updateScoreUI();
-    showCallout(null, '🎲 Yangi bloklar!', 0);
+    showCallout(null, t('shuffled'), 0);
 
     queueMoveHash(move, state.score, state.moveLog.length);
     scheduleSaveProfile();
   }
 
   /* =========================================================
-     10. SEANS VA TAYMER
+     11. SEANS VA TAYMER
      ========================================================= */
   function stopBlitzTimer() {
     if (state.blitzTimerId !== null) {
@@ -1452,13 +1935,13 @@
       const delta = now - state.blitzLastTick;
       state.blitzLastTick = now;
 
-      if (state.gameOver || isAnyModalOpen()) return;
+      if (state.gameOver || isAnyModalOpen() || adPaused || systemPaused) return;
       state.blitzRemainingMs = Math.max(0, state.blitzRemainingMs - delta);
       updateModeInfoUI();
 
       if (state.blitzRemainingMs <= 0) {
         stopBlitzTimer();
-        triggerGameOver('⏱️ Vaqt tugadi!');
+        triggerGameOver(t('timeUp'));
       }
     }, 200);
   }
@@ -1466,8 +1949,8 @@
   function startNewGame(keepLevel) {
     stopBlitzTimer();
     setActiveTool(null);
-    closeModal(els.modalGameOver);
-    closeModal(els.modalLevelWin);
+    els.modalGameOver.classList.remove('open');
+    els.modalLevelWin.classList.remove('open');
 
     state.level = keepLevel ? state.level : profile.level;
     state.seed = generateCryptoSeed();
@@ -1497,6 +1980,7 @@
     updateScoreUI();
     updateModeInfoUI();
     syncCanvasSize();
+    PlatformBridge.gameplayStart();
   }
 
   function checkLevelVictory() {
@@ -1515,7 +1999,7 @@
 
       SFX.win();
       speakCallout('Level complete!');
-      els.winLevelTitle.textContent = '🎉 ' + state.level + '-bosqich yakunlandi!';
+      els.winLevelTitle.textContent = t('levelWin', { n: state.level });
       els.winLevelCoins.textContent = '+' + bonus + ' 🪙';
       openModal(els.modalLevelWin);
       return true;
@@ -1527,7 +2011,7 @@
     state.gameOver = true;
     stopBlitzTimer();
     SFX.gameover();
-    els.gameOverTitle.textContent = customTitle || "O'yin tugadi!";
+    els.gameOverTitle.textContent = customTitle || t('gameOver');
     els.finalScore.textContent = String(state.score);
     els.finalBest.textContent = String(profile.best[state.mode] || 0);
     els.finalCoins.textContent = '+' + state.sessionCoins + ' 🪙';
@@ -1536,7 +2020,7 @@
   }
 
   /* =========================================================
-     11. ULTRA-SILLIQ DRAG & DROP (rAF + KESH + DIRTY CELLS)
+     12. ULTRA-SILLIQ DRAG & DROP
      ========================================================= */
   const drag = {
     active: false,
@@ -1561,9 +2045,7 @@
     for (let i = 0; i < previewedCells.length; i++) {
       const item = previewedCells[i];
       item.node.classList.remove('preview-valid', 'preview-clear');
-      if (state.board[item.r][item.c] === null) {
-        item.node.style.backgroundColor = '';
-      }
+      if (state.board[item.r][item.c] === null) item.node.style.backgroundColor = '';
     }
     previewedCells.length = 0;
   }
@@ -1645,7 +2127,7 @@
 
     if (state.activeTool === 'rotate') {
       if (profile.coins < TOOL_COSTS.rotate) {
-        showCallout(null, '15 🪙 kerak!', 0);
+        showCallout(null, t('needCoins', { n: TOOL_COSTS.rotate }), 0);
         setActiveTool(null);
         return;
       }
@@ -1657,7 +2139,7 @@
         SFX.tool();
         setActiveTool(null);
         updateScoreUI();
-        showCallout(null, '🔄 Blok burildi!', 0);
+        showCallout(null, t('rotated'), 0);
         queueMoveHash(move, state.score, state.moveLog.length);
         scheduleSaveProfile();
       }
@@ -1668,7 +2150,6 @@
 
     SFX.pick();
 
-    // O'lchamlarni FAQAT 1 MARTA hisoblaymiz (pointermove ichida emas!)
     const rect = els.board.getBoundingClientRect();
     const gap = 5;
     const cellSize = (rect.width - gap * (GRID_SIZE - 1)) / GRID_SIZE;
@@ -1715,7 +2196,6 @@
   function onPointerUp(e) {
     if (!drag.active || e.pointerId !== drag.pointerId) return;
 
-    // Oxirgi aniq koordinatani hisoblab olamiz
     const left = e.clientX - drag.ghostHalfW;
     const top = e.clientY - drag.ghostHalfH - drag.offsetY;
     const col = Math.round((left - drag.boardLeft) / drag.step);
@@ -1762,7 +2242,7 @@
       spawnClearedParticles(res.clearedCells, callout.tier >= 2 ? 5 : 4);
 
       const subParts = ['+' + res.pointsGained];
-      if (state.combo >= 2) subParts.push('KOMBO ' + state.combo + 'x 🔥');
+      if (state.combo >= 2) subParts.push(t('comboLabel', { n: state.combo }));
       if (coinsEarned > 0) subParts.push('+' + coinsEarned + ' 🪙');
 
       showCallout(
@@ -1780,13 +2260,11 @@
       profile.best[state.mode] = state.score;
     }
 
-    // 1. Ekranni DARHOL yangilaymiz (0ms kutish)
     renderBoard();
     renderTray();
     updateScoreUI();
     updateModeInfoUI();
 
-    // 2. Kripto hash va saqlashni orqa fonda bajaramiz
     queueMoveHash(move, state.score, state.moveLog.length);
     scheduleSaveProfile();
 
@@ -1797,45 +2275,38 @@
   }
 
   /* =========================================================
-     12. REKLAMA VA REVIVE
+     13. REKLAMA MUKOFOTLARI (ADSGRAM + YANDEX + LOKAL DEMO)
      ========================================================= */
-  let adInterval = null;
-  let adStartMono = 0;
+  let mockAdInterval = null;
+  let mockAdStartMono = 0;
+  let pendingMockRewardFn = null;
 
-  function startAdRevive() {
-    if (state.reviveUsed) return;
-    closeModal(els.modalGameOver);
+  function openMockAdModal(onReward) {
+    pendingMockRewardFn = onReward;
+    setAdPause(true);
     openModal(els.modalAd);
 
-    musicState.adDucked = true;
-    applyMusicVolume();
-
-    adStartMono = performance.now();
+    mockAdStartMono = performance.now();
     els.btnAdClaim.disabled = true;
-    els.btnAdClaim.textContent = 'Kutilmoqda...';
+    els.btnAdClaim.textContent = t('adWait');
     els.adTimer.textContent = '3';
 
-    if (adInterval) clearInterval(adInterval);
-    adInterval = setInterval(function () {
-      const elapsed = performance.now() - adStartMono;
+    if (mockAdInterval) clearInterval(mockAdInterval);
+    mockAdInterval = setInterval(function () {
+      const elapsed = performance.now() - mockAdStartMono;
       const remaining = Math.max(0, Math.ceil((AD_DURATION_MS - elapsed) / 1000));
       els.adTimer.textContent = String(remaining);
 
       if (elapsed >= AD_DURATION_MS) {
-        clearInterval(adInterval);
-        adInterval = null;
+        clearInterval(mockAdInterval);
+        mockAdInterval = null;
         els.btnAdClaim.disabled = false;
-        els.btnAdClaim.textContent = '✅ 3x3 ni tozalab davom etish';
+        els.btnAdClaim.textContent = t('adClaim');
       }
     }, 150);
   }
 
-  function claimAdRevive() {
-    if (performance.now() - adStartMono < AD_DURATION_MS) return;
-    closeModal(els.modalAd);
-    musicState.adDucked = false;
-    applyMusicVolume();
-
+  function applyReviveReward() {
     const move = { type: 'REVIVE' };
     const res = applyMovePure(state, move);
     if (res.ok) {
@@ -1847,41 +2318,88 @@
       renderBoard();
       renderTray();
       updateModeInfoUI();
-      showCallout('DAVOM ETAMIZ!', '3x3 tozalandi', 1);
+      showCallout(t('continueWord'), t('cleared3x3'), 1);
       queueMoveHash(move, state.score, state.moveLog.length);
+      PlatformBridge.gameplayStart();
       checkLevelVictory();
     }
   }
 
+  function startReviveFlow() {
+    if (state.reviveUsed) return;
+    els.modalGameOver.classList.remove('open');
+    PlatformBridge.showRewardedAd(
+      function () { applyReviveReward(); },
+      function () { openModal(els.modalGameOver); }
+    );
+  }
+
+  function startShopCoinsAdFlow() {
+    PlatformBridge.showRewardedAd(function () {
+      profile.coins += AD_COIN_REWARD;
+      SFX.win();
+      scheduleSaveProfile();
+      updateScoreUI();
+      renderShopModal();
+      showCallout(t('bonusWord'), t('bonusSub', { n: AD_COIN_REWARD }), 2);
+    });
+  }
+
   /* =========================================================
-     13. HODISALAR VA START
+     14. HODISALAR VA ISHGA TUSHIRISH
      ========================================================= */
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  els.btnLang.addEventListener('click', function () {
+    const order = ['uz', 'ru', 'en'];
+    currentLang = order[(order.indexOf(currentLang) + 1) % order.length];
+    applyTranslations();
+  });
+
   els.modeTabs.addEventListener('click', function (e) {
     const btn = e.target.closest('.mode-tab');
     if (!btn) return;
     const newMode = btn.dataset.mode;
     if (!newMode || newMode === state.mode) return;
     state.mode = newMode;
-    els.modeTabs.querySelectorAll('.mode-tab').forEach(function (t) {
-      t.classList.toggle('active', t.dataset.mode === newMode);
+    els.modeTabs.querySelectorAll('.mode-tab').forEach(function (tab) {
+      tab.classList.toggle('active', tab.dataset.mode === newMode);
     });
     startNewGame(false);
   });
 
-  els.btnSfx.addEventListener('click', function () {
-    toggleMasterMute();
-    updateMusicUI();
+  els.btnSfx.addEventListener('click', toggleMasterMute);
+
+  els.btnRestart.addEventListener('click', function () {
+    if (state.score > 0) {
+      PlatformBridge.showFullscreenAd(function () { startNewGame(true); });
+    } else {
+      startNewGame(true);
+    }
   });
 
-  els.btnRestart.addEventListener('click', function () { startNewGame(true); });
-  els.btnPlayAgain.addEventListener('click', function () { startNewGame(true); });
+  els.btnPlayAgain.addEventListener('click', function () {
+    PlatformBridge.showFullscreenAd(function () { startNewGame(true); });
+  });
+
   els.btnNextLevel.addEventListener('click', function () {
-    state.level = profile.level;
-    startNewGame(true);
+    PlatformBridge.showFullscreenAd(function () {
+      state.level = profile.level;
+      startNewGame(true);
+    });
   });
 
-  els.btnRevive.addEventListener('click', startAdRevive);
-  els.btnAdClaim.addEventListener('click', claimAdRevive);
+  els.btnRevive.addEventListener('click', startReviveFlow);
+  els.btnAdCoins.addEventListener('click', startShopCoinsAdFlow);
+
+  els.btnAdClaim.addEventListener('click', function () {
+    if (performance.now() - mockAdStartMono < AD_DURATION_MS) return;
+    closeModal(els.modalAd);
+    setAdPause(false);
+    const cb = pendingMockRewardFn;
+    pendingMockRewardFn = null;
+    if (cb) cb();
+  });
 
   els.btnToolRotate.addEventListener('click', function () { setActiveTool('rotate'); });
   els.btnToolShuffle.addEventListener('click', triggerShuffleTool);
@@ -1910,7 +2428,7 @@
     scheduleSaveProfile();
     updateScoreUI();
     renderQuestsModal();
-    showCallout('BONUS!', '+' + reward + ' 🪙 olindi', 2);
+    showCallout(t('bonusWord'), t('bonusSub', { n: reward }), 2);
   });
 
   els.btnMusicToggle.addEventListener('click', toggleMusic);
@@ -1945,8 +2463,13 @@
 
   initBoardDOM();
   updateMusicUI();
-  loadProfile().then(function () {
+
+  PlatformBridge.init().then(function () {
+    return loadProfile();
+  }).then(function () {
+    applyTranslations();
     updateQuestBadge();
     startNewGame(false);
+    PlatformBridge.signalReady();
   });
 })();
